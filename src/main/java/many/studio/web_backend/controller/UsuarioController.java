@@ -125,17 +125,34 @@ public class UsuarioController {
 
         UsuarioTokenDto autenticado = this.usuarioService.autenticar(usuario);
 
-        ResponseCookie cookie = ResponseCookie.from(COOKIE_NOME, autenticado.getToken())
+        response.addHeader(HttpHeaders.SET_COOKIE, cookieAuth(autenticado.getToken()).toString());
+
+        return ResponseEntity.ok(autenticado);
+    }
+
+    @PostMapping("/login/google")
+    @Operation(summary = "Login com Google (ID token do Google Sign-In)")
+    public ResponseEntity<UsuarioTokenDto> loginGoogle(
+            @RequestBody @Valid GoogleLoginRequest googleLoginRequest,
+            HttpServletResponse response
+    ) {
+
+        UsuarioTokenDto autenticado = this.usuarioService.autenticarComGoogle(
+                googleLoginRequest.getCredential());
+
+        response.addHeader(HttpHeaders.SET_COOKIE, cookieAuth(autenticado.getToken()).toString());
+
+        return ResponseEntity.ok(autenticado);
+    }
+
+    private ResponseCookie cookieAuth(String token) {
+        return ResponseCookie.from(COOKIE_NOME, token)
                 .httpOnly(true)
                 .secure(false)
                 .sameSite("Strict")
                 .path("/")
                 .maxAge(Duration.ofSeconds(jwtValidity))
                 .build();
-
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-
-        return ResponseEntity.ok(autenticado);
     }
 
     @PostMapping("/logout")

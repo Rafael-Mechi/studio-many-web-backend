@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class UsuarioService {
@@ -45,8 +46,9 @@ public class UsuarioService {
     private final AnamneseClienteRepository anamneseClienteRepository;
     private final PagamentoRepository pagamentoRepository;
     private final AgendamentoHelper agendamentoHelper;
+    private final GoogleLoginService googleLoginService;
 
-    public UsuarioService(PasswordEncoder passwordEncoder, UsuarioRepository usuarioRepository, PerfilRepository perfilRepository, GerenciadorTokenJwt gerenciadorTokenJwt, AuthenticationManager authenticationManager, List<UsuarioCriacaoStrategy> strategies, ClienteRepository clienteRepository, ProfissionalRepository profissionalRepository, AgendamentoRepository agendamentoRepository, ServicoRepository servicoRepository, AnamneseClienteRepository anamneseClienteRepository, PagamentoRepository pagamentoRepository, AgendamentoHelper agendamentoHelper) {
+    public UsuarioService(PasswordEncoder passwordEncoder, UsuarioRepository usuarioRepository, PerfilRepository perfilRepository, GerenciadorTokenJwt gerenciadorTokenJwt, AuthenticationManager authenticationManager, List<UsuarioCriacaoStrategy> strategies, ClienteRepository clienteRepository, ProfissionalRepository profissionalRepository, AgendamentoRepository agendamentoRepository, ServicoRepository servicoRepository, AnamneseClienteRepository anamneseClienteRepository, PagamentoRepository pagamentoRepository, AgendamentoHelper agendamentoHelper, GoogleLoginService googleLoginService) {
         this.passwordEncoder = passwordEncoder;
         this.usuarioRepository = usuarioRepository;
         this.perfilRepository = perfilRepository;
@@ -60,6 +62,7 @@ public class UsuarioService {
         this.anamneseClienteRepository = anamneseClienteRepository;
         this.pagamentoRepository = pagamentoRepository;
         this.agendamentoHelper = agendamentoHelper;
+        this.googleLoginService = googleLoginService;
     }
 
     public void criar(UsuarioCriacaoDto dto) {
@@ -110,6 +113,86 @@ public class UsuarioService {
             System.err.println("[AUTENTICAR] Falha para " + usuario.getEmail() + ": " + ex);
             throw ex;
         }
+    }
+
+    /**
+     * Autentica um usuario via Google Sign-In.
+     *
+     * <p>A credential (ID token) e validada pelo {@link GoogleLoginService}.
+     * Se o e-mail ainda nao existir, um usuario cliente e criado
+     * automaticamente com dados do Google (nome e foto) e valores seguros
+     * para os campos ausentes (senha aleatoria inacessivel, telefone vazio).
+     * Em seguida, o JWT/cookie authToken padrao e emitido.</p>
+     */
+    public UsuarioTokenDto autenticarComGoogle(String credential) {
+        GoogleLoginService.GoogleLoginInfo info = googleLoginService.verificar(credential);
+
+        Usuario usuario = usuarioRepository.findByEmail(info.email())
+                .orElseGet(() -> criarUsuarioClienteGoogle(info));
+
+        if (!Boolean.TRUE.equals(usuario.getAtivo())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário inativo");
+        }
+
+        UsuarioDetalhesDto detalhes = new UsuarioDetalhesDto(
+                usuario.getId(), usuario, usuario.getAtivo());
+
+        Authentication authentication = new UsernamePasswordAuthenticationToken(
+                detalhes, null, detalhes.getAuthorities());
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        final String token = gerenciadorTokenJwt.generateToken(authentication);
+
+        return UsuarioMapper.of(usuario, token);
+    }
+
+    /**
+     * Cria usuario cliente a partir dos dados do Google.
+     * Campos sem equivalente no token recebem valores seguros:
+     * senha = UUID aleatorio (login por senha fica impossivel),
+     * telefone = "" (coluna NOT NULL), documento = null.
+     */
+    private Usuario criarUsuarioClienteGoogle(GoogleLoginService.GoogleLoginInfo info) {
+        Perfil perfilCliente = perfilRepository.findById(3L)
+                .orElseThrow(() -> new EntityNotFoundException("Perfil de cliente não encontrado"));
+
+        Usuario usuario = new Usuario();
+        usuario.setEmail(info.email());
+        usuario.setSenha(passwordEncoder.encode(UUID.randomUUID().toString()));
+        usuario.setAtivo(true);
+        usuario.setCriadoEm(LocalDateTime.now());
+        usuario.setPerfil(perfilCliente);
+        usuario = usuarioRepository.save(usuario);
+
+        Cliente cliente = new Cliente();
+        cliente.setNome(resolverNomeCliente(info));
+        cliente.setTelefone("");
+        cliente.setDocumento(null);
+        cliente.setFotoUrl(info.fotoUrl());
+        cliente.setBloqueadoMotivo(null);
+        cliente.setLgpdConsentimento(true);
+        cliente.setUsuario(usuario);
+        clienteRepository.save(cliente);
+
+        return usuario;
+    }
+
+    /**
+     * Nome do cliente: usa o claim "name" do Google; se ausente, usa a parte
+     * local do e-mail. Trunca em 75 caracteres (limite da coluna).
+     */
+    private String resolverNomeCliente(GoogleLoginService.GoogleLoginInfo info) {
+        String nome = info.nome() != null ? info.nome().trim() : "";
+        if (nome.isEmpty()) {
+            String email = info.email();
+            int arroba = email.indexOf('@');
+            nome = arroba > 0 ? email.substring(0, arroba) : email;
+        }
+        if (nome.length() > 75) {
+            nome = nome.substring(0, 75);
+        }
+        return nome;
     }
 
     public void removerPorId(Long id) {
