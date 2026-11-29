@@ -21,6 +21,7 @@ import many.studio.web_backend.repository.PacoteRepository;
 import many.studio.web_backend.repository.ProfissionalRepository;
 import many.studio.web_backend.repository.ServicoProfissionalRepository;
 import many.studio.web_backend.repository.ServicoRepository;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +34,8 @@ import java.util.Set;
 
 @Service
 public class ServicoService {
+
+    private static final String CACHE_SERVICOS = "servicos";
 
     private static final String NOME_PACOTE_AVULSO = "Sessão avulsa";
     private static final int VALIDADE_PACOTE_AVULSO_DIAS = 30;
@@ -52,6 +55,7 @@ public class ServicoService {
     }
 
 
+    @Cacheable(cacheNames = CACHE_SERVICOS)
     public List<ServicoListarDto> listar(){
         List<Servico> servicos = servicoRepository.findAll();
         List<ServicoListarDto> lista = new ArrayList<>();
