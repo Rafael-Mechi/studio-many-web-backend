@@ -21,6 +21,7 @@ import many.studio.web_backend.repository.PacoteRepository;
 import many.studio.web_backend.repository.ProfissionalRepository;
 import many.studio.web_backend.repository.ServicoProfissionalRepository;
 import many.studio.web_backend.repository.ServicoRepository;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -83,6 +84,7 @@ public class ServicoService {
         return servicos;
     }
 
+    @CacheEvict(cacheNames = CACHE_SERVICOS, allEntries = true)
     @Transactional
     public ServicoListarDto criar(ServicoCadastroDto cadastroDto){
         if (servicoRepository.existsByNome(cadastroDto.getNome())){
@@ -101,6 +103,7 @@ public class ServicoService {
         return montarListarDto(salvo);
     }
 
+    @CacheEvict(cacheNames = CACHE_SERVICOS, allEntries = true)
     @Transactional
     public ServicoListarDto editar(Long id, ServicoCadastroDto dto) {
         Servico entity = buscarServico(id);
@@ -122,6 +125,7 @@ public class ServicoService {
         return montarListarDto(salvo);
     }
 
+    @CacheEvict(cacheNames = CACHE_SERVICOS, allEntries = true)
     @Transactional
     public ServicoListarDto alterarStatus(Long id, Boolean ativo) {
         Servico entity = buscarServico(id);
@@ -129,6 +133,7 @@ public class ServicoService {
         return montarListarDto(servicoRepository.save(entity));
     }
 
+    @CacheEvict(cacheNames = CACHE_SERVICOS, allEntries = true)
     @Transactional
     public void deletar(Long id) {
         Servico servico = buscarServico(id);
