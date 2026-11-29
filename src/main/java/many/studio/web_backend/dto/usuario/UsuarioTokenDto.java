@@ -9,6 +9,15 @@ public class UsuarioTokenDto {
     private Long userId;
     private String email;
     private String token;
+    private Boolean novoUsuario;
+
+    public Boolean getNovoUsuario() {
+        return novoUsuario;
+    }
+
+    public void setNovoUsuario(Boolean novoUsuario) {
+        this.novoUsuario = novoUsuario;
+    }
 
     public Long getUserId() {
         return userId;

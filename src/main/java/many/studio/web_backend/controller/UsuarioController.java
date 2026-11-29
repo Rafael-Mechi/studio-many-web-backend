@@ -145,6 +145,22 @@ public class UsuarioController {
         return ResponseEntity.ok(autenticado);
     }
 
+    @PostMapping("/login/google/callback")
+    @Operation(summary = "Login com Google (authorization code do fluxo redirect OAuth)")
+    public ResponseEntity<UsuarioTokenDto> loginGoogleCallback(
+            @RequestBody @Valid GoogleCallbackRequest googleCallbackRequest,
+            HttpServletResponse response
+    ) {
+
+        UsuarioTokenDto autenticado = this.usuarioService.autenticarComGoogleCallback(
+                googleCallbackRequest.getCode(),
+                googleCallbackRequest.getRedirectUri());
+
+        response.addHeader(HttpHeaders.SET_COOKIE, cookieAuth(autenticado.getToken()).toString());
+
+        return ResponseEntity.ok(autenticado);
+    }
+
     private ResponseCookie cookieAuth(String token) {
         return ResponseCookie.from(COOKIE_NOME, token)
                 .httpOnly(true)

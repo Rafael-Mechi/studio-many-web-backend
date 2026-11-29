@@ -47,8 +47,9 @@ public class UsuarioService {
     private final PagamentoRepository pagamentoRepository;
     private final AgendamentoHelper agendamentoHelper;
     private final GoogleLoginService googleLoginService;
+    private final ArmazenamentoImagemService armazenamentoImagemService;
 
-    public UsuarioService(PasswordEncoder passwordEncoder, UsuarioRepository usuarioRepository, PerfilRepository perfilRepository, GerenciadorTokenJwt gerenciadorTokenJwt, AuthenticationManager authenticationManager, List<UsuarioCriacaoStrategy> strategies, ClienteRepository clienteRepository, ProfissionalRepository profissionalRepository, AgendamentoRepository agendamentoRepository, ServicoRepository servicoRepository, AnamneseClienteRepository anamneseClienteRepository, PagamentoRepository pagamentoRepository, AgendamentoHelper agendamentoHelper, GoogleLoginService googleLoginService) {
+    public UsuarioService(PasswordEncoder passwordEncoder, UsuarioRepository usuarioRepository, PerfilRepository perfilRepository, GerenciadorTokenJwt gerenciadorTokenJwt, AuthenticationManager authenticationManager, List<UsuarioCriacaoStrategy> strategies, ClienteRepository clienteRepository, ProfissionalRepository profissionalRepository, AgendamentoRepository agendamentoRepository, ServicoRepository servicoRepository, AnamneseClienteRepository anamneseClienteRepository, PagamentoRepository pagamentoRepository, AgendamentoHelper agendamentoHelper, GoogleLoginService googleLoginService, ArmazenamentoImagemService armazenamentoImagemService) {
         this.passwordEncoder = passwordEncoder;
         this.usuarioRepository = usuarioRepository;
         this.perfilRepository = perfilRepository;
@@ -63,6 +64,7 @@ public class UsuarioService {
         this.pagamentoRepository = pagamentoRepository;
         this.agendamentoHelper = agendamentoHelper;
         this.googleLoginService = googleLoginService;
+        this.armazenamentoImagemService = armazenamentoImagemService;
     }
 
     public void criar(UsuarioCriacaoDto dto) {
@@ -125,10 +127,17 @@ public class UsuarioService {
      * Em seguida, o JWT/cookie authToken padrao e emitido.</p>
      */
     public UsuarioTokenDto autenticarComGoogle(String credential) {
-        GoogleLoginService.GoogleLoginInfo info = googleLoginService.verificar(credential);
+        return emitirTokenGoogle(googleLoginService.verificar(credential));
+    }
 
-        Usuario usuario = usuarioRepository.findByEmail(info.email())
-                .orElseGet(() -> criarUsuarioClienteGoogle(info));
+    public UsuarioTokenDto autenticarComGoogleCallback(String code, String redirectUri) {
+        return emitirTokenGoogle(googleLoginService.trocarCodigo(code, redirectUri));
+    }
+
+    private UsuarioTokenDto emitirTokenGoogle(GoogleLoginService.GoogleLoginInfo info) {
+        Optional<Usuario> existente = usuarioRepository.findByEmail(info.email());
+        boolean novoUsuario = existente.isEmpty();
+        Usuario usuario = existente.orElseGet(() -> criarUsuarioClienteGoogle(info));
 
         if (!Boolean.TRUE.equals(usuario.getAtivo())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário inativo");
@@ -144,7 +153,9 @@ public class UsuarioService {
 
         final String token = gerenciadorTokenJwt.generateToken(authentication);
 
-        return UsuarioMapper.of(usuario, token);
+        UsuarioTokenDto dto = UsuarioMapper.of(usuario, token);
+        dto.setNovoUsuario(novoUsuario);
+        return dto;
     }
 
     /**
@@ -169,7 +180,7 @@ public class UsuarioService {
         cliente.setNome(resolverNomeCliente(info));
         cliente.setTelefone("");
         cliente.setDocumento(null);
-        cliente.setFotoUrl(info.fotoUrl());
+        cliente.setFotoUrl(armazenamentoImagemService.salvarImagemUsuarioRemota(info.fotoUrl()));
         cliente.setBloqueadoMotivo(null);
         cliente.setLgpdConsentimento(true);
         cliente.setUsuario(usuario);
@@ -203,38 +214,66 @@ public class UsuarioService {
     }
 
     public void atualizarMeuPerfil(Long usuarioId, MeuPerfilUpdateRequest dto) {
-        String nome = dto.getNome() != null ? dto.getNome().trim() : "";
-        if (nome.length() < 3 || nome.length() > 75) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nome deve ter entre 3 e 75 caracteres");
-        }
-        String telefone = dto.getTelefone() != null ? dto.getTelefone().replaceAll("\\D", "") : "";
-        if (telefone.length() < 10 || telefone.length() > 11) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Telefone inválido");
-        }
-
-        usuarioRepository.findById(usuarioId)
-                .orElseThrow(() -> new EntityNotFoundException("Usuário não encontrado"));
-
         Optional<Profissional> profissionalOpt = profissionalRepository.findByUsuario_Id(usuarioId);
         if (profissionalOpt.isPresent()) {
             Profissional profissional = profissionalOpt.get();
-            profissional.setNome(nome);
-            profissional.setTelefone(telefone);
-            if (dto.getFotoUrl() != null) {
-                profissional.setFotoUrl(dto.getFotoUrl().trim().isEmpty() ? null : dto.getFotoUrl().trim());
+            if (dto.getNome() != null && !dto.getNome().isBlank()) {
+                profissional.setNome(validarNome(dto.getNome()));
             }
+            if (dto.getTelefone() != null && !dto.getTelefone().isBlank()) {
+                profissional.setTelefone(validarTelefone(dto.getTelefone()));
+            }
+            if (dto.getDocumento() != null && !dto.getDocumento().isBlank()) {
+                profissional.setDocumento(validarDocumento(dto.getDocumento()));
+            }
+            aplicarFotoUrl(dto.getFotoUrl(), profissional::setFotoUrl);
             profissionalRepository.save(profissional);
             return;
         }
 
         Cliente cliente = clienteRepository.findByUsuario_Id(usuarioId)
                 .orElseThrow(() -> new EntityNotFoundException("Dados de perfil não encontrados"));
-        cliente.setNome(nome);
-        cliente.setTelefone(telefone);
-        if (dto.getFotoUrl() != null) {
-            cliente.setFotoUrl(dto.getFotoUrl().trim().isEmpty() ? null : dto.getFotoUrl().trim());
+        if (dto.getNome() != null && !dto.getNome().isBlank()) {
+            cliente.setNome(validarNome(dto.getNome()));
         }
+        if (dto.getTelefone() != null && !dto.getTelefone().isBlank()) {
+            cliente.setTelefone(validarTelefone(dto.getTelefone()));
+        }
+        if (dto.getDocumento() != null && !dto.getDocumento().isBlank()) {
+            cliente.setDocumento(validarDocumento(dto.getDocumento()));
+        }
+        aplicarFotoUrl(dto.getFotoUrl(), cliente::setFotoUrl);
         clienteRepository.save(cliente);
+    }
+
+    private String validarNome(String nome) {
+        String limpo = nome.trim();
+        if (limpo.length() < 3 || limpo.length() > 75) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nome deve ter entre 3 e 75 caracteres");
+        }
+        return limpo;
+    }
+
+    private String validarTelefone(String telefone) {
+        String digitos = telefone.replaceAll("\\D", "");
+        if (digitos.length() < 10 || digitos.length() > 11) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Telefone inválido");
+        }
+        return digitos;
+    }
+
+    private String validarDocumento(String documento) {
+        String digitos = documento.replaceAll("\\D", "");
+        if (digitos.length() != 11) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CPF inválido");
+        }
+        return digitos;
+    }
+
+    private void aplicarFotoUrl(String fotoUrl, java.util.function.Consumer<String> setter) {
+        if (fotoUrl != null) {
+            setter.accept(fotoUrl.trim().isEmpty() ? null : fotoUrl.trim());
+        }
     }
 
     public Usuario findById(Long id) {

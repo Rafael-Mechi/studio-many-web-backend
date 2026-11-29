@@ -50,6 +50,9 @@ class UsuarioServiceGoogleTest {
     @Mock
     private GoogleLoginService googleLoginService;
 
+    @Mock
+    private ArmazenamentoImagemService armazenamentoImagemService;
+
     @InjectMocks
     private UsuarioService usuarioService;
 
@@ -90,6 +93,7 @@ class UsuarioServiceGoogleTest {
         assertEquals("jwt-token", dto.getToken());
         assertEquals(1L, dto.getUserId());
         assertEquals("cliente@gmail.com", dto.getEmail());
+        assertEquals(false, dto.getNovoUsuario());
 
         verify(usuarioRepository, never()).save(any());
         verify(clienteRepository, never()).save(any());
@@ -115,6 +119,8 @@ class UsuarioServiceGoogleTest {
                     salvo.setId(10L);
                     return salvo;
                 });
+        when(armazenamentoImagemService.salvarImagemUsuarioRemota("https://foto-novo"))
+                .thenReturn("https://bucket.s3.us-east-1.amazonaws.com/usuarios/foto.jpg");
         when(gerenciadorTokenJwt.generateToken(any()))
                 .thenReturn("jwt-token");
 
@@ -125,6 +131,7 @@ class UsuarioServiceGoogleTest {
         assertEquals("jwt-token", dto.getToken());
         assertEquals(10L, dto.getUserId());
         assertEquals("novo@gmail.com", dto.getEmail());
+        assertEquals(true, dto.getNovoUsuario());
 
         ArgumentCaptor<Usuario> usuarioCaptor = ArgumentCaptor.forClass(Usuario.class);
         verify(usuarioRepository).save(usuarioCaptor.capture());
@@ -139,7 +146,7 @@ class UsuarioServiceGoogleTest {
         Cliente cliente = clienteCaptor.getValue();
         assertEquals("Novo Cliente", cliente.getNome());
         assertEquals("", cliente.getTelefone());
-        assertEquals("https://foto-novo", cliente.getFotoUrl());
+        assertEquals("https://bucket.s3.us-east-1.amazonaws.com/usuarios/foto.jpg", cliente.getFotoUrl());
         assertEquals(true, cliente.getLgpdConsentimento());
         assertEquals(salvo, cliente.getUsuario());
     }

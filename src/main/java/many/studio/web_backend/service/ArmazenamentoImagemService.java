@@ -1,6 +1,8 @@
 package many.studio.web_backend.service;
 
 import many.studio.web_backend.exception.BadRequestException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -9,11 +11,17 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.UUID;
 
 @Service
 public class ArmazenamentoImagemService {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(ArmazenamentoImagemService.class);
     private static final long TAMANHO_MAXIMO_BYTES = 2L * 1024 * 1024;
 
     private final S3Client s3Client;
@@ -43,6 +51,37 @@ public class ArmazenamentoImagemService {
         return salvarImagem(prefixUsuarios, arquivo);
     }
 
+    public String salvarImagemUsuarioRemota(String url) {
+        if (url == null || url.isBlank()) {
+            return null;
+        }
+        try {
+            return salvarBytes(prefixUsuarios, baixarImagem(url));
+        } catch (Exception e) {
+            LOGGER.warn("Não foi possível importar foto remota para o bucket: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    private byte[] baixarImagem(String url) throws IOException, InterruptedException {
+        HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(5))
+                .build();
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(10))
+                .GET()
+                .build();
+        HttpResponse<byte[]> response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
+        if (response.statusCode() != 200) {
+            throw new IOException("HTTP " + response.statusCode() + " ao baixar imagem");
+        }
+        byte[] corpo = response.body();
+        if (corpo.length > TAMANHO_MAXIMO_BYTES) {
+            throw new IOException("Imagem remota excede 2 MB");
+        }
+        return corpo;
+    }
+
     private String salvarImagem(String prefix, MultipartFile arquivo) {
         if (arquivo == null || arquivo.isEmpty()) {
             throw new BadRequestException("Selecione uma imagem");
@@ -53,23 +92,26 @@ public class ArmazenamentoImagemService {
         }
 
         try {
-            byte[] conteudo = arquivo.getBytes();
-            String extensao = detectarExtensao(conteudo);
-
-            String keyName = normalizarPrefixo(prefix) + UUID.randomUUID() + "." + extensao;
-
-            PutObjectRequest request = PutObjectRequest.builder()
-                    .bucket(bucketImagens)
-                    .key(keyName)
-                    .contentType(contentTypePorExtensao(extensao))
-                    .build();
-
-            s3Client.putObject(request, RequestBody.fromBytes(conteudo));
-
-            return montarUrl(keyName);
+            return salvarBytes(prefix, arquivo.getBytes());
         } catch (IOException e) {
             throw new IllegalStateException("Falha ao ler a imagem", e);
         }
+    }
+
+    private String salvarBytes(String prefix, byte[] conteudo) {
+        String extensao = detectarExtensao(conteudo);
+
+        String keyName = normalizarPrefixo(prefix) + UUID.randomUUID() + "." + extensao;
+
+        PutObjectRequest request = PutObjectRequest.builder()
+                .bucket(bucketImagens)
+                .key(keyName)
+                .contentType(contentTypePorExtensao(extensao))
+                .build();
+
+        s3Client.putObject(request, RequestBody.fromBytes(conteudo));
+
+        return montarUrl(keyName);
     }
 
     private String montarUrl(String keyName) {
