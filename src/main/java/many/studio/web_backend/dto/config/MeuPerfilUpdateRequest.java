@@ -1,17 +1,17 @@
 package many.studio.web_backend.dto.config;
 
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public class MeuPerfilUpdateRequest {
 
-    @NotBlank(message = "Nome é obrigatório")
-    @Size(min = 3, max = 75, message = "Nome deve ter entre 3 e 75 caracteres")
+    @Size(max = 75, message = "Nome deve ter no máximo 75 caracteres")
     private String nome;
 
-    @NotBlank(message = "Telefone é obrigatório")
-    @Size(min = 10, max = 20, message = "Telefone inválido")
+    @Size(max = 20, message = "Telefone inválido")
     private String telefone;
+
+    @Size(max = 20, message = "CPF inválido")
+    private String documento;
 
     @Size(max = 255, message = "URL da foto inválida")
     private String fotoUrl;
@@ -30,6 +30,14 @@ public class MeuPerfilUpdateRequest {
 
     public void setTelefone(String telefone) {
         this.telefone = telefone;
+    }
+
+    public String getDocumento() {
+        return documento;
+    }
+
+    public void setDocumento(String documento) {
+        this.documento = documento;
     }
 
     public String getFotoUrl() {

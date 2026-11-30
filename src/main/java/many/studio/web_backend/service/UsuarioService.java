@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class UsuarioService {
@@ -45,8 +46,10 @@ public class UsuarioService {
     private final AnamneseClienteRepository anamneseClienteRepository;
     private final PagamentoRepository pagamentoRepository;
     private final AgendamentoHelper agendamentoHelper;
+    private final GoogleLoginService googleLoginService;
+    private final ArmazenamentoImagemService armazenamentoImagemService;
 
-    public UsuarioService(PasswordEncoder passwordEncoder, UsuarioRepository usuarioRepository, PerfilRepository perfilRepository, GerenciadorTokenJwt gerenciadorTokenJwt, AuthenticationManager authenticationManager, List<UsuarioCriacaoStrategy> strategies, ClienteRepository clienteRepository, ProfissionalRepository profissionalRepository, AgendamentoRepository agendamentoRepository, ServicoRepository servicoRepository, AnamneseClienteRepository anamneseClienteRepository, PagamentoRepository pagamentoRepository, AgendamentoHelper agendamentoHelper) {
+    public UsuarioService(PasswordEncoder passwordEncoder, UsuarioRepository usuarioRepository, PerfilRepository perfilRepository, GerenciadorTokenJwt gerenciadorTokenJwt, AuthenticationManager authenticationManager, List<UsuarioCriacaoStrategy> strategies, ClienteRepository clienteRepository, ProfissionalRepository profissionalRepository, AgendamentoRepository agendamentoRepository, ServicoRepository servicoRepository, AnamneseClienteRepository anamneseClienteRepository, PagamentoRepository pagamentoRepository, AgendamentoHelper agendamentoHelper, GoogleLoginService googleLoginService, ArmazenamentoImagemService armazenamentoImagemService) {
         this.passwordEncoder = passwordEncoder;
         this.usuarioRepository = usuarioRepository;
         this.perfilRepository = perfilRepository;
@@ -60,6 +63,8 @@ public class UsuarioService {
         this.anamneseClienteRepository = anamneseClienteRepository;
         this.pagamentoRepository = pagamentoRepository;
         this.agendamentoHelper = agendamentoHelper;
+        this.googleLoginService = googleLoginService;
+        this.armazenamentoImagemService = armazenamentoImagemService;
     }
 
     public void criar(UsuarioCriacaoDto dto) {
@@ -112,6 +117,95 @@ public class UsuarioService {
         }
     }
 
+    /**
+     * Autentica um usuario via Google Sign-In.
+     *
+     * <p>A credential (ID token) e validada pelo {@link GoogleLoginService}.
+     * Se o e-mail ainda nao existir, um usuario cliente e criado
+     * automaticamente com dados do Google (nome e foto) e valores seguros
+     * para os campos ausentes (senha aleatoria inacessivel, telefone vazio).
+     * Em seguida, o JWT/cookie authToken padrao e emitido.</p>
+     */
+    public UsuarioTokenDto autenticarComGoogle(String credential) {
+        return emitirTokenGoogle(googleLoginService.verificar(credential));
+    }
+
+    public UsuarioTokenDto autenticarComGoogleCallback(String code, String redirectUri) {
+        return emitirTokenGoogle(googleLoginService.trocarCodigo(code, redirectUri));
+    }
+
+    private UsuarioTokenDto emitirTokenGoogle(GoogleLoginService.GoogleLoginInfo info) {
+        Optional<Usuario> existente = usuarioRepository.findByEmail(info.email());
+        boolean novoUsuario = existente.isEmpty();
+        Usuario usuario = existente.orElseGet(() -> criarUsuarioClienteGoogle(info));
+
+        if (!Boolean.TRUE.equals(usuario.getAtivo())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário inativo");
+        }
+
+        UsuarioDetalhesDto detalhes = new UsuarioDetalhesDto(
+                usuario.getId(), usuario, usuario.getAtivo());
+
+        Authentication authentication = new UsernamePasswordAuthenticationToken(
+                detalhes, null, detalhes.getAuthorities());
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        final String token = gerenciadorTokenJwt.generateToken(authentication);
+
+        UsuarioTokenDto dto = UsuarioMapper.of(usuario, token);
+        dto.setNovoUsuario(novoUsuario);
+        return dto;
+    }
+
+    /**
+     * Cria usuario cliente a partir dos dados do Google.
+     * Campos sem equivalente no token recebem valores seguros:
+     * senha = UUID aleatorio (login por senha fica impossivel),
+     * telefone = "" (coluna NOT NULL), documento = null.
+     */
+    private Usuario criarUsuarioClienteGoogle(GoogleLoginService.GoogleLoginInfo info) {
+        Perfil perfilCliente = perfilRepository.findById(3L)
+                .orElseThrow(() -> new EntityNotFoundException("Perfil de cliente não encontrado"));
+
+        Usuario usuario = new Usuario();
+        usuario.setEmail(info.email());
+        usuario.setSenha(passwordEncoder.encode(UUID.randomUUID().toString()));
+        usuario.setAtivo(true);
+        usuario.setCriadoEm(LocalDateTime.now());
+        usuario.setPerfil(perfilCliente);
+        usuario = usuarioRepository.save(usuario);
+
+        Cliente cliente = new Cliente();
+        cliente.setNome(resolverNomeCliente(info));
+        cliente.setTelefone("");
+        cliente.setDocumento(null);
+        cliente.setFotoUrl(armazenamentoImagemService.salvarImagemUsuarioRemota(info.fotoUrl()));
+        cliente.setBloqueadoMotivo(null);
+        cliente.setLgpdConsentimento(true);
+        cliente.setUsuario(usuario);
+        clienteRepository.save(cliente);
+
+        return usuario;
+    }
+
+    /**
+     * Nome do cliente: usa o claim "name" do Google; se ausente, usa a parte
+     * local do e-mail. Trunca em 75 caracteres (limite da coluna).
+     */
+    private String resolverNomeCliente(GoogleLoginService.GoogleLoginInfo info) {
+        String nome = info.nome() != null ? info.nome().trim() : "";
+        if (nome.isEmpty()) {
+            String email = info.email();
+            int arroba = email.indexOf('@');
+            nome = arroba > 0 ? email.substring(0, arroba) : email;
+        }
+        if (nome.length() > 75) {
+            nome = nome.substring(0, 75);
+        }
+        return nome;
+    }
+
     public void removerPorId(Long id) {
         if (!usuarioRepository.existsById(id)) {
             throw new EntityNotFoundException("Usuário não encontrado");
@@ -120,38 +214,66 @@ public class UsuarioService {
     }
 
     public void atualizarMeuPerfil(Long usuarioId, MeuPerfilUpdateRequest dto) {
-        String nome = dto.getNome() != null ? dto.getNome().trim() : "";
-        if (nome.length() < 3 || nome.length() > 75) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nome deve ter entre 3 e 75 caracteres");
-        }
-        String telefone = dto.getTelefone() != null ? dto.getTelefone().replaceAll("\\D", "") : "";
-        if (telefone.length() < 10 || telefone.length() > 11) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Telefone inválido");
-        }
-
-        usuarioRepository.findById(usuarioId)
-                .orElseThrow(() -> new EntityNotFoundException("Usuário não encontrado"));
-
         Optional<Profissional> profissionalOpt = profissionalRepository.findByUsuario_Id(usuarioId);
         if (profissionalOpt.isPresent()) {
             Profissional profissional = profissionalOpt.get();
-            profissional.setNome(nome);
-            profissional.setTelefone(telefone);
-            if (dto.getFotoUrl() != null) {
-                profissional.setFotoUrl(dto.getFotoUrl().trim().isEmpty() ? null : dto.getFotoUrl().trim());
+            if (dto.getNome() != null && !dto.getNome().isBlank()) {
+                profissional.setNome(validarNome(dto.getNome()));
             }
+            if (dto.getTelefone() != null && !dto.getTelefone().isBlank()) {
+                profissional.setTelefone(validarTelefone(dto.getTelefone()));
+            }
+            if (dto.getDocumento() != null && !dto.getDocumento().isBlank()) {
+                profissional.setDocumento(validarDocumento(dto.getDocumento()));
+            }
+            aplicarFotoUrl(dto.getFotoUrl(), profissional::setFotoUrl);
             profissionalRepository.save(profissional);
             return;
         }
 
         Cliente cliente = clienteRepository.findByUsuario_Id(usuarioId)
                 .orElseThrow(() -> new EntityNotFoundException("Dados de perfil não encontrados"));
-        cliente.setNome(nome);
-        cliente.setTelefone(telefone);
-        if (dto.getFotoUrl() != null) {
-            cliente.setFotoUrl(dto.getFotoUrl().trim().isEmpty() ? null : dto.getFotoUrl().trim());
+        if (dto.getNome() != null && !dto.getNome().isBlank()) {
+            cliente.setNome(validarNome(dto.getNome()));
         }
+        if (dto.getTelefone() != null && !dto.getTelefone().isBlank()) {
+            cliente.setTelefone(validarTelefone(dto.getTelefone()));
+        }
+        if (dto.getDocumento() != null && !dto.getDocumento().isBlank()) {
+            cliente.setDocumento(validarDocumento(dto.getDocumento()));
+        }
+        aplicarFotoUrl(dto.getFotoUrl(), cliente::setFotoUrl);
         clienteRepository.save(cliente);
+    }
+
+    private String validarNome(String nome) {
+        String limpo = nome.trim();
+        if (limpo.length() < 3 || limpo.length() > 75) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nome deve ter entre 3 e 75 caracteres");
+        }
+        return limpo;
+    }
+
+    private String validarTelefone(String telefone) {
+        String digitos = telefone.replaceAll("\\D", "");
+        if (digitos.length() < 10 || digitos.length() > 11) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Telefone inválido");
+        }
+        return digitos;
+    }
+
+    private String validarDocumento(String documento) {
+        String digitos = documento.replaceAll("\\D", "");
+        if (digitos.length() != 11) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CPF inválido");
+        }
+        return digitos;
+    }
+
+    private void aplicarFotoUrl(String fotoUrl, java.util.function.Consumer<String> setter) {
+        if (fotoUrl != null) {
+            setter.accept(fotoUrl.trim().isEmpty() ? null : fotoUrl.trim());
+        }
     }
 
     public Usuario findById(Long id) {

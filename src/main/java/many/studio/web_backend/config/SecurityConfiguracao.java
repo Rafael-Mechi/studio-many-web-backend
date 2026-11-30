@@ -54,6 +54,7 @@ public class SecurityConfiguracao {
             "/actuator/*",
             "/usuarios/cadastrar",
             "/usuarios/login/**",
+            "/usuarios/login/google",
             "/usuarios/redefinir_senha",
             "/usuarios/esqueci-senha/**",
             "/usuarios/logout/**",
