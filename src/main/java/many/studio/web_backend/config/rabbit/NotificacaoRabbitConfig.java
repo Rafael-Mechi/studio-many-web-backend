@@ -38,6 +38,15 @@ public class NotificacaoRabbitConfig {
     @Value("${notificacao.dlq}")
     private String dlq;
 
+    @Value("${notificacao.email.queue}")
+    private String emailQueue;
+
+    @Value("${notificacao.email.routing-key}")
+    private String emailRoutingKey;
+
+    @Value("${notificacao.email.dlq}")
+    private String emailDlq;
+
     @Bean
     public DirectExchange exchangeNotificacao() {
         return new DirectExchange(exchange, true, false);
@@ -73,6 +82,33 @@ public class NotificacaoRabbitConfig {
         return BindingBuilder.bind(filaNotificacaoWhatsappDlq)
                 .to(exchangeNotificacaoDlq)
                 .with(routingKey);
+    }
+
+    @Bean
+    public Queue filaNotificacaoEmail() {
+        return QueueBuilder.durable(emailQueue)
+                .deadLetterExchange(dlxExchange)
+                .deadLetterRoutingKey(emailRoutingKey)
+                .build();
+    }
+
+    @Bean
+    public Queue filaNotificacaoEmailDlq() {
+        return QueueBuilder.durable(emailDlq).build();
+    }
+
+    @Bean
+    public Binding bindingNotificacaoEmail(Queue filaNotificacaoEmail, DirectExchange exchangeNotificacao) {
+        return BindingBuilder.bind(filaNotificacaoEmail)
+                .to(exchangeNotificacao)
+                .with(emailRoutingKey);
+    }
+
+    @Bean
+    public Binding bindingNotificacaoEmailDlq(Queue filaNotificacaoEmailDlq, DirectExchange exchangeNotificacaoDlq) {
+        return BindingBuilder.bind(filaNotificacaoEmailDlq)
+                .to(exchangeNotificacaoDlq)
+                .with(emailRoutingKey);
     }
 
     @Bean

@@ -42,6 +42,12 @@ public class PagamentoService {
     @Value("${aws.s3.bucket.comprovantes}")
     private String bucketComprovantes;
 
+    @Value("${aws.s3.prefix.comprovantes:}")
+    private String prefixComprovantes;
+
+    @Value("${aws.s3.region}")
+    private String awsRegion;
+
     private final S3Client s3Client;
 
     public PagamentoService(PagamentoRepository pagamentoRepository, AgendamentoRepository agendamentoRepository,
@@ -171,7 +177,7 @@ public class PagamentoService {
                 extensao
         );
 
-        String keyName =  nomeArquivo;
+        String keyName = normalizarPrefixo(prefixComprovantes) + nomeArquivo;
 
         PutObjectRequest request = PutObjectRequest.builder()
                 .bucket(bucketComprovantes)
@@ -205,7 +211,7 @@ public class PagamentoService {
         }
 
         try (S3Client s3Client = S3Client.builder()
-                .region(Region.US_EAST_1)
+                .region(Region.of(awsRegion))
                 .build()) {
 
             GetObjectRequest request = GetObjectRequest.builder()
@@ -227,6 +233,13 @@ public class PagamentoService {
             );
 
         }
+    }
+
+    private String normalizarPrefixo(String prefix) {
+        if (prefix == null || prefix.isBlank()) {
+            return "";
+        }
+        return prefix.endsWith("/") ? prefix : prefix + "/";
     }
 
     private String gerarNomeComprovante(
