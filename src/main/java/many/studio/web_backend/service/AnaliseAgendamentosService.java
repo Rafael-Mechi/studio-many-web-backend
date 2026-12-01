@@ -32,7 +32,7 @@ public class AnaliseAgendamentosService {
     @Value("${aws.s3.bucket.comprovantes}")
     private String bucket;
 
-    @Value("${aws.s3.prefix.comprovantes}")
+    @Value("${aws.s3.prefix.analise:agendamentos/}")
     private String prefix;
 
     public AnaliseAgendamentosService(
