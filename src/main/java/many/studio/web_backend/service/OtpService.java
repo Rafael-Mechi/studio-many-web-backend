@@ -42,6 +42,8 @@ public class OtpService {
 
     private static final int TAMANHO_CODIGO = 6;
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final java.util.regex.Pattern EMAIL_VALIDO =
+            java.util.regex.Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     private final OtpCodigoRepository otpCodigoRepository;
     private final UsuarioRepository usuarioRepository;
@@ -74,19 +76,23 @@ public class OtpService {
     }
 
     /**
-     * Gera e envia o codigo OTP. Nunca revela se o telefone existe: quando nao ha
+     * Gera e envia o codigo OTP. Nunca revela se o destino existe: quando nao ha
      * usuario, retorna silenciosamente sem enviar nada.
      */
     public void solicitar(SolicitarOtpRequest dto) {
-        String destino = somenteDigitos(dto.getDestino());
-        if (destino.length() < 10 || destino.length() > 11) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Telefone invalido");
+        String canal = dto.getCanal() == null || dto.getCanal().isBlank()
+                ? "TELEFONE"
+                : dto.getCanal().trim().toUpperCase();
+        if (!"TELEFONE".equals(canal) && !"EMAIL".equals(canal)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Canal invalido");
         }
+
+        String destino = normalizarDestino(dto.getDestino(), canal);
 
         invalidarPendentes(destino);
 
         if (localizarUsuario(destino).isEmpty()) {
-            log.info("Solicitacao de OTP para telefone sem usuario cadastrado");
+            log.info("Solicitacao de OTP para destino sem usuario cadastrado");
             return;
         }
 
@@ -102,16 +108,24 @@ public class OtpService {
         otp.setCriadoEm(LocalDateTime.now());
         otpCodigoRepository.save(otp);
 
-        notificacaoPublisher.enviarWhatsApp(destino,
-                "🔐 Seu código de verificação é: *" + codigo
-                        + "*\nUse este código para confirmar sua identidade. Ele expira em " + validadeMinutos + " minutos.\n ⚠️ *Não compartilhe* este código com ninguém.");
+        if ("EMAIL".equals(canal)) {
+            notificacaoPublisher.enviarEmail(destino,
+                    "Seu código de verificação — Studio Essência",
+                    "Seu código de verificação é: " + codigo
+                            + "\n\nUse este código para confirmar sua identidade. Ele expira em "
+                            + validadeMinutos + " minutos.\n\nNão compartilhe este código com ninguém.\n\n— Studio Essência");
+        } else {
+            notificacaoPublisher.enviarWhatsApp(destino,
+                    "🔐 Seu código de verificação é: *" + codigo
+                            + "*\nUse este código para confirmar sua identidade. Ele expira em " + validadeMinutos + " minutos.\n ⚠️ *Não compartilhe* este código com ninguém.");
+        }
     }
 
     /**
      * Valida o codigo e, em caso de sucesso, emite o token de redefinicao.
      */
     public String verificar(VerificarOtpRequest dto) {
-        String destino = somenteDigitos(dto.getDestino());
+        String destino = normalizarDestino(dto.getDestino(), canalInferido(dto.getDestino()));
         String codigo = somenteDigitos(dto.getCodigo());
 
         if (destino.isBlank() || codigo.length() != TAMANHO_CODIGO) {
@@ -177,8 +191,14 @@ public class OtpService {
         otp.setResetToken(null);
         otpCodigoRepository.save(otp);
 
-        notificacaoPublisher.enviarWhatsApp(otp.getDestino(),
-                "Sua senha do Studio Essência foi redefinida com sucesso.");
+        if ("EMAIL".equals(canalInferido(otp.getDestino()))) {
+            notificacaoPublisher.enviarEmail(otp.getDestino(),
+                    "Senha redefinida — Studio Essência",
+                    "Sua senha do Studio Essência foi redefinida com sucesso.\n\nSe não foi você quem fez isso, entre em contato conosco.\n\n— Studio Essência");
+        } else {
+            notificacaoPublisher.enviarWhatsApp(otp.getDestino(),
+                    "Sua senha do Studio Essência foi redefinida com sucesso.");
+        }
     }
 
     private void invalidarPendentes(String destino) {
@@ -191,12 +211,34 @@ public class OtpService {
     }
 
     private Optional<Usuario> localizarUsuario(String destino) {
+        if ("EMAIL".equals(canalInferido(destino))) {
+            return usuarioRepository.findByEmail(destino);
+        }
         Optional<Cliente> cliente = clienteRepository.findFirstByTelefone(destino);
         if (cliente.isPresent()) {
             return Optional.ofNullable(cliente.get().getUsuario());
         }
         return profissionalRepository.findFirstByTelefone(destino)
                 .map(Profissional::getUsuario);
+    }
+
+    private String canalInferido(String destino) {
+        return destino != null && destino.contains("@") ? "EMAIL" : "TELEFONE";
+    }
+
+    private String normalizarDestino(String destino, String canal) {
+        if ("EMAIL".equals(canal)) {
+            String email = destino == null ? "" : destino.trim().toLowerCase();
+            if (!EMAIL_VALIDO.matcher(email).matches() || email.length() > 150) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "E-mail invalido");
+            }
+            return email;
+        }
+        String telefone = somenteDigitos(destino);
+        if (telefone.length() < 10 || telefone.length() > 11) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Telefone invalido");
+        }
+        return telefone;
     }
 
     private String gerarCodigo() {
