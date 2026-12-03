@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -82,7 +83,15 @@ public class AutenticacaoFilter extends OncePerRequestFilter {
     }
 
     private void registrarAutenticacaoNoContexto(HttpServletRequest request, String username, String jwtToken) {
-        UserDetails userDetails = autenticacaoService.loadUserByUsername(username);
+        UserDetails userDetails;
+        try {
+            userDetails = autenticacaoService.loadUserByUsername(username);
+        } catch (UsernameNotFoundException e) {
+            // Token válido mas usuário removido do banco (ex.: reset de dados):
+            // segue sem autenticação em vez de derrubar a request com 500.
+            LOGGER.warn("[AUTENTICACAO] Token ignorado: usuário '{}' não existe mais", username);
+            return;
+        }
 
         if (jwtTokenManager.validateToken(jwtToken, userDetails)) {
             UsernamePasswordAuthenticationToken autenticacao = new UsernamePasswordAuthenticationToken(

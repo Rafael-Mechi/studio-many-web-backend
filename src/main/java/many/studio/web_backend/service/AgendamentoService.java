@@ -5,6 +5,7 @@ import many.studio.web_backend.dto.agendamento.AgendamentoCriacaoRequest;
 import many.studio.web_backend.dto.agendamento.AgendamentoCriacaoResponse;
 import many.studio.web_backend.dto.agendamento.CancelarAgendamentoRequest;
 import many.studio.web_backend.dto.agendamento.ResumoAgendamento;
+import many.studio.web_backend.dto.agendamento.SinalDevolucaoRequest;
 import many.studio.web_backend.dto.usuario.UsuarioDetalhesDto;
 import many.studio.web_backend.dto.usuario.VisaoGeralClienteResponse;
 import many.studio.web_backend.entity.*;
@@ -383,8 +384,11 @@ public class AgendamentoService {
 
         boolean admin = usuario.getPerfil() != null
                 && "ROLE_ADMIN".equals(usuario.getPerfil().getPerfil());
+        boolean profissionalEncarregado = agendamentoHelper
+                .isProfissionalEncarregado(idUsuario, agendamento);
 
-        if(inicioAgendamento.isBefore(LocalDateTime.now().plusHours(24)) && !admin){
+        if(inicioAgendamento.isBefore(LocalDateTime.now().plusHours(24))
+                && !admin && !profissionalEncarregado){
             throw new NonAuthorizedException("Não é possível cancelar agendamento com menos de 24 horas");
         }
 
@@ -398,7 +402,57 @@ public class AgendamentoService {
         agendamento.setCancelamentoMotivo(requestDto.getMotivo());
 
         agendamentoRepository.save(agendamento);
-        notificacaoAgendamentoService.notificarStatus(agendamento);
+        notificacaoAgendamentoService.notificarCancelamento(
+                agendamento, admin || profissionalEncarregado);
+    }
+
+    @Transactional
+    public void atualizarDevolucaoSinal(
+            Long idAgendamento,
+            SinalDevolucaoRequest requestDto,
+            Long idUsuario
+    ) {
+        if (requestDto.getDevolvido() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Informe se o sinal foi devolvido");
+        }
+
+        Agendamento agendamento = buscarPorId(idAgendamento);
+
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new EntityNotFoundException("Usuário não encontrado"));
+
+        boolean admin = usuario.getPerfil() != null
+                && "ROLE_ADMIN".equals(usuario.getPerfil().getPerfil());
+        boolean profissionalEncarregado = agendamentoHelper
+                .isProfissionalEncarregado(idUsuario, agendamento);
+
+        if (!admin && !profissionalEncarregado) {
+            throw new NonAuthorizedException(
+                    "Apenas admin ou o profissional responsável podem registrar a devolução do sinal");
+        }
+
+        if (!StatusAgendamento.CANCELADO.equalsIgnoreCase(estadoDoAgendamento(agendamento))) {
+            throw new EntityConflictException(
+                    "Só é possível registrar devolução de sinal em agendamento cancelado");
+        }
+
+        if (!pagamentoRepository.existsSinalPago(idAgendamento)) {
+            throw new EntityConflictException(
+                    "Este agendamento não possui sinal pago para devolver");
+        }
+
+        if (Boolean.TRUE.equals(requestDto.getDevolvido())) {
+            agendamento.setSinalDevolvido(true);
+            agendamento.setSinalDevolvidoEm(LocalDateTime.now());
+            agendamento.setSinalDevolucaoObservacao(requestDto.getObservacao());
+        } else {
+            agendamento.setSinalDevolvido(false);
+            agendamento.setSinalDevolvidoEm(null);
+            agendamento.setSinalDevolucaoObservacao(null);
+        }
+
+        agendamentoRepository.save(agendamento);
     }
 
     public List<AgendamentoItem> criarItens(

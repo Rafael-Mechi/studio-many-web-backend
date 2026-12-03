@@ -19,6 +19,15 @@ public class Agendamento {
     @Column(name = "cancelado_em")
     private LocalDateTime canceladoEm;
 
+    @Column(name = "sinal_devolvido", nullable = false)
+    private Boolean sinalDevolvido = false;
+
+    @Column(name = "sinal_devolvido_em")
+    private LocalDateTime sinalDevolvidoEm;
+
+    @Column(name = "sinal_devolucao_observacao", length = 500)
+    private String sinalDevolucaoObservacao;
+
     private Integer qtdRemarcacoes;
 
     @Column(name = "criado_em")
@@ -80,6 +89,30 @@ public class Agendamento {
 
     public void setCanceladoEm(LocalDateTime canceladoEm) {
         this.canceladoEm = canceladoEm;
+    }
+
+    public Boolean getSinalDevolvido() {
+        return sinalDevolvido;
+    }
+
+    public void setSinalDevolvido(Boolean sinalDevolvido) {
+        this.sinalDevolvido = sinalDevolvido;
+    }
+
+    public LocalDateTime getSinalDevolvidoEm() {
+        return sinalDevolvidoEm;
+    }
+
+    public void setSinalDevolvidoEm(LocalDateTime sinalDevolvidoEm) {
+        this.sinalDevolvidoEm = sinalDevolvidoEm;
+    }
+
+    public String getSinalDevolucaoObservacao() {
+        return sinalDevolucaoObservacao;
+    }
+
+    public void setSinalDevolucaoObservacao(String sinalDevolucaoObservacao) {
+        this.sinalDevolucaoObservacao = sinalDevolucaoObservacao;
     }
 
     public Integer getQtdRemarcacoes() {

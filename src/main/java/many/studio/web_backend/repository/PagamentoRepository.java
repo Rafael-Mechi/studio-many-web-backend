@@ -27,4 +27,13 @@ public interface PagamentoRepository extends JpaRepository<Pagamento, Long> {
     );
 
     Optional<Pagamento> findByAgendamentoId(Long agendamentoId);
+
+    @Query("""
+    SELECT CASE WHEN COUNT(pg) > 0 THEN true ELSE false END
+    FROM Pagamento pg
+    WHERE pg.agendamento.id = :agendamentoId
+      AND pg.tipoPagamento.tipo = 'sinal'
+      AND pg.statusPagamento.estado = 'pago'
+""")
+    boolean existsSinalPago(@Param("agendamentoId") Long agendamentoId);
 }

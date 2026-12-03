@@ -279,6 +279,18 @@ public class UsuarioController {
         return ResponseEntity.ok(agendamentoService.buscarAgendamentos(id, role));
     }
 
+    @GetMapping("/me/equipe-resumo")
+    @SecurityRequirement(name = "Bearer")
+    public ResponseEntity<ResumoEquipeDto> equipeResumo(Authentication authentication) {
+        UsuarioDetalhesDto usuario = (UsuarioDetalhesDto) authentication.getPrincipal();
+        String role = usuario.getAuthorities()
+                .iterator()
+                .next()
+                .getAuthority();
+
+        return ResponseEntity.ok(usuarioService.resumoEquipe(usuario.getId(), role));
+    }
+
     @GetMapping("/clientes")
     @SecurityRequirement(name = "Bearer")
     public ResponseEntity<List<ClienteResponse>> getClientes(Authentication authentication) {

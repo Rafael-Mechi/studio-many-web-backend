@@ -3,6 +3,7 @@ package many.studio.web_backend.service;
 import many.studio.web_backend.entity.Agendamento;
 import many.studio.web_backend.entity.AgendamentoItem;
 import many.studio.web_backend.entity.StatusAgendamento;
+import many.studio.web_backend.repository.PagamentoRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -33,9 +34,14 @@ public class NotificacaoAgendamentoService {
             DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm", PT_BR);
 
     private final NotificacaoPublisher notificacaoPublisher;
+    private final PagamentoRepository pagamentoRepository;
 
-    public NotificacaoAgendamentoService(NotificacaoPublisher notificacaoPublisher) {
+    public NotificacaoAgendamentoService(
+            NotificacaoPublisher notificacaoPublisher,
+            PagamentoRepository pagamentoRepository
+    ) {
         this.notificacaoPublisher = notificacaoPublisher;
+        this.pagamentoRepository = pagamentoRepository;
     }
 
     public void notificarNovaSolicitacao(Agendamento agendamento) {
@@ -141,6 +147,82 @@ public class NotificacaoAgendamentoService {
         }
     }
 
+    public void notificarCancelamento(Agendamento agendamento, boolean canceladoPeloStudio) {
+        try {
+            boolean sinalPago = pagamentoRepository.existsSinalPago(agendamento.getId());
+            String complementoSinal = complementoSinal(canceladoPeloStudio, sinalPago);
+
+            String mensagem = """
+                    Olá, %s! Seu agendamento foi cancelado.
+                    %s
+                    %s
+                    %s
+                    Se precisar de ajuda para escolher um novo horário, é só chamar o studio.
+                    💙 *STUDIO ESSENCIA*
+                    """.formatted(
+                    nomeCliente(agendamento),
+                    detalhesAgendamento(agendamento, proximaData(agendamento)),
+                    complementoMotivo(agendamento),
+                    complementoSinal);
+
+            enviarParaCliente(agendamento, mensagem);
+
+            String email = emailCliente(agendamento);
+            if (email != null) {
+                agendarAposCommit(() -> {
+                    try {
+                        notificacaoPublisher.enviarEmail(email,
+                                "Agendamento cancelado — Studio Essência",
+                                corpoEmailCancelamento(agendamento, canceladoPeloStudio, sinalPago));
+                    } catch (RuntimeException ex) {
+                        log.error("Falha ao publicar e-mail de cancelamento do agendamento {}",
+                                agendamento.getId(), ex);
+                    }
+                });
+            }
+        } catch (RuntimeException ex) {
+            log.error("Não foi possível montar a notificação de cancelamento do agendamento {}",
+                    agendamento.getId(), ex);
+        }
+    }
+
+    private String complementoSinal(boolean canceladoPeloStudio, boolean sinalPago) {
+        if (!sinalPago) {
+            return "";
+        }
+        return canceladoPeloStudio
+                ? "O sinal pago será devolvido. Nossa equipe entrará em contato com você para combinar a devolução.\n"
+                : "O sinal pago será estornado. Para solicitar a devolução, entre em contato com o studio.\n";
+    }
+
+    private String complementoMotivo(Agendamento agendamento) {
+        String motivo = agendamento.getCancelamentoMotivo();
+        return (motivo == null || motivo.isBlank())
+                ? ""
+                : "Motivo informado: " + motivo + "\n";
+    }
+
+    private String corpoEmailCancelamento(
+            Agendamento agendamento, boolean canceladoPeloStudio, boolean sinalPago) {
+        StringBuilder corpo = new StringBuilder();
+        corpo.append("Olá, ").append(nomeCliente(agendamento)).append(",\n\n");
+        corpo.append("Seu agendamento foi cancelado.\n\n");
+        corpo.append(detalhesAgendamento(agendamento, proximaData(agendamento)));
+        corpo.append('\n');
+        String motivo = agendamento.getCancelamentoMotivo();
+        if (motivo != null && !motivo.isBlank()) {
+            corpo.append("Motivo informado: ").append(motivo).append("\n\n");
+        }
+        if (sinalPago) {
+            corpo.append(canceladoPeloStudio
+                    ? "O sinal pago será devolvido. Nossa equipe entrará em contato com você para combinar a devolução.\n\n"
+                    : "O sinal pago será estornado. Para solicitar a devolução, entre em contato com o studio.\n\n");
+        }
+        corpo.append("Se precisar de ajuda para escolher um novo horário, é só chamar o studio.\n\n");
+        corpo.append("— Studio Essência");
+        return corpo.toString();
+    }
+
     public void notificarReagendamento(Agendamento agendamento, AgendamentoItem item) {
         try {
             String mensagem = """
@@ -149,6 +231,22 @@ public class NotificacaoAgendamentoService {
                 %s
                💙 *STUDIO ESSENCIA*
                         """.formatted(nomeCliente(agendamento), detalhesAgendamento(agendamento, proximaData(agendamento)));
+
+            enviarParaCliente(agendamento, mensagem);
+
+            String email = emailCliente(agendamento);
+            if (email != null) {
+                agendarAposCommit(() -> {
+                    try {
+                        notificacaoPublisher.enviarEmail(email,
+                                "Agendamento reagendado — Studio Essência",
+                                corpoEmailReagendamento(agendamento));
+                    } catch (RuntimeException ex) {
+                        log.error("Falha ao publicar e-mail de reagendamento do agendamento {}",
+                                agendamento.getId(), ex);
+                    }
+                });
+            }
             /*"""
                     Olá, %s! Um horário do seu agendamento foi alterado.
 
@@ -165,7 +263,6 @@ public class NotificacaoAgendamentoService {
                     nomeProfissional(item, agendamento),
                     formatarDataHora(item.getInicioAtendimento()));
             */
-            enviarParaCliente(agendamento, mensagem);
         } catch (RuntimeException ex) {
             log.error("Não foi possível montar a notificação de reagendamento do agendamento {}",
                     agendamento.getId(), ex);
@@ -262,7 +359,7 @@ public class NotificacaoAgendamentoService {
             return;
         }
 
-        Runnable envio = () -> {
+        agendarAposCommit(() -> {
             try {
                 notificacaoPublisher.enviarWhatsApp(telefone, mensagem);
             } catch (RuntimeException ex) {
@@ -270,8 +367,10 @@ public class NotificacaoAgendamentoService {
                 // desfazer a operação. O worker mantém retentativas e DLQ do seu lado.
                 log.error("Falha ao publicar notificação de WhatsApp para {}", telefone, ex);
             }
-        };
+        });
+    }
 
+    private void agendarAposCommit(Runnable envio) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
@@ -283,6 +382,24 @@ public class NotificacaoAgendamentoService {
         }
 
         envio.run();
+    }
+
+    private String emailCliente(Agendamento agendamento) {
+        if (agendamento.getCliente() == null
+                || agendamento.getCliente().getUsuario() == null) {
+            return null;
+        }
+        String email = agendamento.getCliente().getUsuario().getEmail();
+        return email == null || email.isBlank() ? null : email;
+    }
+
+    private String corpoEmailReagendamento(Agendamento agendamento) {
+        StringBuilder corpo = new StringBuilder();
+        corpo.append("Olá, ").append(nomeCliente(agendamento)).append(",\n\n");
+        corpo.append("Seu agendamento foi reagendado. Confira a nova data e horário.\n\n");
+        corpo.append(detalhesAgendamento(agendamento, proximaData(agendamento)));
+        corpo.append("\n— Studio Essência");
+        return corpo.toString();
     }
 
     private List<AgendamentoItem> itensOrdenados(Agendamento agendamento) {

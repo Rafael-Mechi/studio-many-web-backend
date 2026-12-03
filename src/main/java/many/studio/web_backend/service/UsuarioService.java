@@ -326,6 +326,25 @@ public class UsuarioService {
                 (int) anamneseClienteRepository.countByClienteId(cliente.getId()));
     }
 
+    /**
+     * Resumo da equipe para a tela de configurações: ADMIN vê o total de
+     * funcionários (perfil PROFISSIONAL) ativos; PROFISSIONAL vê quantos
+     * clientes ativos distintos já atendeu (agendamentos concluídos).
+     */
+    public ResumoEquipeDto resumoEquipe(Long usuarioId, String role) {
+        if ("ROLE_ADMIN".equals(role)) {
+            return new ResumoEquipeDto(
+                    usuarioRepository.countByPerfilPerfilAndAtivoTrue("ROLE_PROFISSIONAL"),
+                    null);
+        }
+        if ("ROLE_PROFISSIONAL".equals(role)) {
+            return new ResumoEquipeDto(
+                    null,
+                    agendamentoRepository.countClientesAtendidosAtivosPorUsuarioProfissional(usuarioId));
+        }
+        throw new ForbiddenException("Você não tem permissão para acessar esse recurso");
+    }
+
     public List<ClienteResponse> getClientes(Long id, String role) {
         List<ClienteResponse> clienteResponses = new ArrayList<>();
 
