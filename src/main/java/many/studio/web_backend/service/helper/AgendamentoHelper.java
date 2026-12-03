@@ -87,7 +87,29 @@ public class AgendamentoHelper {
         Long fkUsuarioAgendamento = a.get().getCliente().getUsuario().getId();
         Long perfilUsuario = u.get().getPerfil().getId();
 
-        return Objects.equals(fkUsuarioAgendamento, idUsuario) || perfilUsuario.equals(1L);
+        return Objects.equals(fkUsuarioAgendamento, idUsuario)
+                || perfilUsuario.equals(1L)
+                || isProfissionalEncarregado(idUsuario, a.get());
+    }
+
+    public boolean isProfissionalEncarregado(Long idUsuario, Agendamento agendamento) {
+        if (idUsuario == null || agendamento == null) {
+            return false;
+        }
+        if (isMesmoUsuario(agendamento.getProfissional(), idUsuario)) {
+            return true;
+        }
+        if (agendamento.getItens() == null) {
+            return false;
+        }
+        return agendamento.getItens().stream()
+                .anyMatch(item -> isMesmoUsuario(item.getProfissional(), idUsuario));
+    }
+
+    private boolean isMesmoUsuario(Profissional profissional, Long idUsuario) {
+        return profissional != null
+                && profissional.getUsuario() != null
+                && Objects.equals(profissional.getUsuario().getId(), idUsuario);
     }
 
     public boolean isUsuarioValidoParaAlterarAgendamento(Long idUsuario, Agendamento agendamento) {

@@ -86,6 +86,19 @@ public class AgendamentoItemService {
             throw new EntityConflictException("A nova data e horário devem estar no futuro");
         }
 
+        boolean admin = usuarioLogado.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        boolean profissionalEncarregado = agendamentoHelper
+                .isProfissionalEncarregado(usuarioLogado.getId(), agendamento);
+
+        if (!admin && !profissionalEncarregado
+                && item.getInicioAtendimento() != null
+                && item.getInicioAtendimento()
+                        .isBefore(LocalDateTime.now().plusHours(24))) {
+            throw new NonAuthorizedException(
+                    "Não é possível reagendar agendamento com menos de 24 horas");
+        }
+
         LocalDateTime fimAtendimento = novaData.plusMinutes(
                 agendamento.getPacote().getServico().getDuracaoMinutos()
         );

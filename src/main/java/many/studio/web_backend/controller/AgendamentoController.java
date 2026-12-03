@@ -59,6 +59,16 @@ public class AgendamentoController {
         return ResponseEntity.status(200).build();
     }
 
+    @PatchMapping("/{idAgendamento}/sinal-devolvido")
+    @SecurityRequirement(name = "Bearer")
+    public ResponseEntity<Void> atualizarDevolucaoSinal(
+            @PathVariable Long idAgendamento,
+            @Valid @RequestBody SinalDevolucaoRequest requestDto,
+            @AuthenticationPrincipal UsuarioDetalhesDto usuario) {
+        agendamentoService.atualizarDevolucaoSinal(idAgendamento, requestDto, usuario.getId());
+        return ResponseEntity.ok().build();
+    }
+
     @PatchMapping("/{itemId}/reagendar")
     @SecurityRequirement(name = "Bearer")
     public ResponseEntity<AgendamentoItemResponse> reagendar(@PathVariable Long itemId, @RequestParam LocalDateTime novoHorario, @AuthenticationPrincipal UsuarioDetalhesDto usuario) {

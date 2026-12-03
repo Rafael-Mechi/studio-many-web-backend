@@ -25,7 +25,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -48,8 +50,9 @@ public class UsuarioService {
     private final AgendamentoHelper agendamentoHelper;
     private final GoogleLoginService googleLoginService;
     private final ArmazenamentoImagemService armazenamentoImagemService;
+    private final BloqueioRepository bloqueioRepository;
 
-    public UsuarioService(PasswordEncoder passwordEncoder, UsuarioRepository usuarioRepository, PerfilRepository perfilRepository, GerenciadorTokenJwt gerenciadorTokenJwt, AuthenticationManager authenticationManager, List<UsuarioCriacaoStrategy> strategies, ClienteRepository clienteRepository, ProfissionalRepository profissionalRepository, AgendamentoRepository agendamentoRepository, ServicoRepository servicoRepository, AnamneseClienteRepository anamneseClienteRepository, PagamentoRepository pagamentoRepository, AgendamentoHelper agendamentoHelper, GoogleLoginService googleLoginService, ArmazenamentoImagemService armazenamentoImagemService) {
+    public UsuarioService(PasswordEncoder passwordEncoder, UsuarioRepository usuarioRepository, PerfilRepository perfilRepository, GerenciadorTokenJwt gerenciadorTokenJwt, AuthenticationManager authenticationManager, List<UsuarioCriacaoStrategy> strategies, ClienteRepository clienteRepository, ProfissionalRepository profissionalRepository, AgendamentoRepository agendamentoRepository, ServicoRepository servicoRepository, AnamneseClienteRepository anamneseClienteRepository, PagamentoRepository pagamentoRepository, AgendamentoHelper agendamentoHelper, GoogleLoginService googleLoginService, ArmazenamentoImagemService armazenamentoImagemService, BloqueioRepository bloqueioRepository) {
         this.passwordEncoder = passwordEncoder;
         this.usuarioRepository = usuarioRepository;
         this.perfilRepository = perfilRepository;
@@ -65,6 +68,7 @@ public class UsuarioService {
         this.agendamentoHelper = agendamentoHelper;
         this.googleLoginService = googleLoginService;
         this.armazenamentoImagemService = armazenamentoImagemService;
+        this.bloqueioRepository = bloqueioRepository;
     }
 
     public void criar(UsuarioCriacaoDto dto) {
@@ -326,6 +330,27 @@ public class UsuarioService {
                 (int) anamneseClienteRepository.countByClienteId(cliente.getId()));
     }
 
+    /**
+     * Resumo da equipe para a tela de configurações: ADMIN vê o total de
+     * clientes e funcionários ativos; PROFISSIONAL vê quantos clientes
+     * ativos distintos já atendeu (agendamentos concluídos).
+     */
+    public ResumoEquipeDto resumoEquipe(Long usuarioId, String role) {
+        if ("ROLE_ADMIN".equals(role)) {
+            return new ResumoEquipeDto(
+                    usuarioRepository.countByPerfilPerfilAndAtivoTrue("ROLE_PROFISSIONAL"),
+                    usuarioRepository.countByPerfilPerfilAndAtivoTrue("ROLE_CLIENTE"),
+                    null);
+        }
+        if ("ROLE_PROFISSIONAL".equals(role)) {
+            return new ResumoEquipeDto(
+                    null,
+                    null,
+                    agendamentoRepository.countClientesAtendidosAtivosPorUsuarioProfissional(usuarioId));
+        }
+        throw new ForbiddenException("Você não tem permissão para acessar esse recurso");
+    }
+
     public List<ClienteResponse> getClientes(Long id, String role) {
         List<ClienteResponse> clienteResponses = new ArrayList<>();
 
@@ -405,6 +430,19 @@ public class UsuarioService {
             throw new IllegalArgumentException("Role inválida: " + role);
         }
 
+        LocalDateTime agora = LocalDateTime.now();
+        Map<Long, Bloqueio> bloqueioAtivoPorProfissional = new HashMap<>();
+        for (Bloqueio bloqueio : bloqueioRepository.findAll()) {
+            if (bloqueio.getProfissional() == null
+                    || bloqueio.getInicio() == null
+                    || bloqueio.getFim() == null
+                    || agora.isBefore(bloqueio.getInicio())
+                    || agora.isAfter(bloqueio.getFim())) {
+                continue;
+            }
+            bloqueioAtivoPorProfissional.putIfAbsent(bloqueio.getProfissional().getId(), bloqueio);
+        }
+
         for (Profissional p : profissionais){
             ProfissionalResponse profissionalResponse = new ProfissionalResponse();
 
@@ -420,6 +458,10 @@ public class UsuarioService {
 
             Long qtdAgendamentos = agendamentoRepository.countAgendamentosConcluidosPorProfissional(p.getId());
             profissionalResponse.setQtdAgendamentos(qtdAgendamentos != null ? qtdAgendamentos.intValue() : 0);
+
+            Bloqueio bloqueioAtivo = bloqueioAtivoPorProfissional.get(p.getId());
+            profissionalResponse.setAusenteHoje(bloqueioAtivo != null);
+            profissionalResponse.setMotivoAusencia(bloqueioAtivo != null ? bloqueioAtivo.getMotivo() : null);
 
             profissionalResponses.add(profissionalResponse);
         }

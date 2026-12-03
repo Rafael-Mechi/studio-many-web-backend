@@ -100,7 +100,9 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
         p.id, p.nome,
         prof.id, prof.usuario.email, prof.nome, prof.telefone, prof.fotoUrl,
         sa.estado,
-        (SELECT COALESCE(SUM(pg.valor), 0) FROM Pagamento pg WHERE pg.agendamento = a AND pg.tipoPagamento.tipo = 'sinal' AND pg.statusPagamento.estado = 'pago')
+        (SELECT COALESCE(SUM(pg.valor), 0) FROM Pagamento pg WHERE pg.agendamento = a AND pg.tipoPagamento.tipo = 'sinal' AND pg.statusPagamento.estado = 'pago'),
+        a.sinalDevolvido,
+        a.sinalDevolvidoEm
     )
     FROM Agendamento a
     JOIN AgendamentoItem ai ON ai.agendamento.id = a.id
@@ -185,6 +187,20 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
       AND sa.estado = 'concluido'
 """)
     Long countAgendamentosConcluidosPorProfissional(@Param("profissionalId") Long profissionalId);
+
+    @Query("""
+    SELECT COUNT(DISTINCT a.cliente.id)
+    FROM Agendamento a
+    JOIN a.itens ai
+    JOIN ai.profissional p
+    JOIN a.statusAgendamento sa
+    JOIN a.cliente c
+    JOIN c.usuario cu
+    WHERE p.usuario.id = :usuarioId
+      AND sa.estado = 'concluido'
+      AND cu.ativo = true
+""")
+    Long countClientesAtendidosAtivosPorUsuarioProfissional(@Param("usuarioId") Long usuarioId);
 
     @Query("""
     SELECT DISTINCT cs.categoria
