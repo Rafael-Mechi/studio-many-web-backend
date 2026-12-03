@@ -8,6 +8,8 @@ public class ProfissionalResponse {
     private String fotoUrl;
     private String especialidade;
     private Integer qtdAgendamentos;
+    private Boolean ausenteHoje;
+    private String motivoAusencia;
 
     public ProfissionalResponse() {
     }
@@ -66,5 +68,21 @@ public class ProfissionalResponse {
 
     public void setQtdAgendamentos(Integer qtdAgendamentos) {
         this.qtdAgendamentos = qtdAgendamentos;
+    }
+
+    public Boolean getAusenteHoje() {
+        return ausenteHoje;
+    }
+
+    public void setAusenteHoje(Boolean ausenteHoje) {
+        this.ausenteHoje = ausenteHoje;
+    }
+
+    public String getMotivoAusencia() {
+        return motivoAusencia;
+    }
+
+    public void setMotivoAusencia(String motivoAusencia) {
+        this.motivoAusencia = motivoAusencia;
     }
 }

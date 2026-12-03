@@ -173,7 +173,8 @@ public class NotificacaoAgendamentoService {
                     try {
                         notificacaoPublisher.enviarEmail(email,
                                 "Agendamento cancelado — Studio Essência",
-                                corpoEmailCancelamento(agendamento, canceladoPeloStudio, sinalPago));
+                                corpoEmailCancelamento(agendamento, canceladoPeloStudio, sinalPago,
+                                        valorSinalPago(agendamento.getId())));
                     } catch (RuntimeException ex) {
                         log.error("Falha ao publicar e-mail de cancelamento do agendamento {}",
                                 agendamento.getId(), ex);
@@ -202,23 +203,47 @@ public class NotificacaoAgendamentoService {
                 : "Motivo informado: " + motivo + "\n";
     }
 
+    private Double valorSinalPago(Long agendamentoId) {
+        List<Double> valores = pagamentoRepository.findValoresSinalPagos(agendamentoId);
+        return valores == null || valores.isEmpty() ? null : valores.get(0);
+    }
+
+    private String textoSinalCancelamento(boolean sinalPago, Double valorSinal, Boolean canceladoPeloStudio) {
+        if (!sinalPago) {
+            return "";
+        }
+        String valor = valorSinal != null ? " (" + formatarValor(valorSinal) + ")" : "";
+        if (canceladoPeloStudio == null) {
+            return "💳 *Sinal" + valor + ":* será devolvido conforme o combinado com o studio. Em caso de dúvidas, fale com a nossa equipe.";
+        }
+        return canceladoPeloStudio
+                ? "💳 *Sinal" + valor + ":* será devolvido. Nossa equipe entrará em contato para combinar a devolução."
+                : "💳 *Sinal" + valor + ":* será estornado. Para solicitar a devolução, entre em contato com o studio.";
+    }
+
     private String corpoEmailCancelamento(
-            Agendamento agendamento, boolean canceladoPeloStudio, boolean sinalPago) {
+            Agendamento agendamento,
+            boolean canceladoPeloStudio,
+            boolean sinalPago,
+            Double valorSinal
+    ) {
         StringBuilder corpo = new StringBuilder();
         corpo.append("Olá, ").append(nomeCliente(agendamento)).append(",\n\n");
-        corpo.append("Seu agendamento foi cancelado.\n\n");
+        corpo.append("Sentimos muito, mas seu agendamento foi cancelado.\n\n");
+        corpo.append("DETALHES DO AGENDAMENTO\n");
         corpo.append(detalhesAgendamento(agendamento, proximaData(agendamento)));
         corpo.append('\n');
         String motivo = agendamento.getCancelamentoMotivo();
         if (motivo != null && !motivo.isBlank()) {
             corpo.append("Motivo informado: ").append(motivo).append("\n\n");
         }
-        if (sinalPago) {
-            corpo.append(canceladoPeloStudio
-                    ? "O sinal pago será devolvido. Nossa equipe entrará em contato com você para combinar a devolução.\n\n"
-                    : "O sinal pago será estornado. Para solicitar a devolução, entre em contato com o studio.\n\n");
+        String textoSinal = textoSinalCancelamento(sinalPago, valorSinal, canceladoPeloStudio);
+        if (!textoSinal.isBlank()) {
+            corpo.append("SINAL\n")
+                    .append(textoSinal.replace("*", ""))
+                    .append("\n\n");
         }
-        corpo.append("Se precisar de ajuda para escolher um novo horário, é só chamar o studio.\n\n");
+        corpo.append("Se precisar remarcar, é só chamar o studio — teremos prazer em ajudar você a encontrar um novo horário.\n\n");
         corpo.append("— Studio Essência");
         return corpo.toString();
     }
