@@ -57,7 +57,7 @@ public class BloqueioService {
         }
         String motivo = request.getMotivo() != null ? request.getMotivo().trim() : "";
         if (motivo.length() < 3 || motivo.length() > 255) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Motivo deve ter entre 3 e 255 caracteres");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Motivo inválido");
         }
 
         LocalDateTime inicio = LocalDateTime.of(request.getDataInicio(), request.getHoraInicio());

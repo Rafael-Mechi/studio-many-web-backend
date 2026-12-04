@@ -27,7 +27,7 @@ public class ProfissionalCadastroDto {
     @Schema(description = "Telefone do profissional", example = "11987654321")
     private String telefone;
 
-    @CPF
+    @CPF(message = "CPF inválido")
     @Schema(description = "CPF do profissional", example = "52155468865")
     private String documento;
 

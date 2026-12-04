@@ -111,9 +111,7 @@ public class AgendamentoService {
 
         } else {
 
-            throw new IllegalArgumentException(
-                    "Role inválida: " + role
-            );
+            throw new IllegalArgumentException("Perfil inválido");
         }
 
         Long usuarioIdFiltro = role.equals("ROLE_PROFISSIONAL") ? id : null;
@@ -311,7 +309,7 @@ public class AgendamentoService {
         if (!admin && !profissional) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "Apenas administradores e profissionais podem " + acao
+                    "Ação não permitida"
             );
         }
 

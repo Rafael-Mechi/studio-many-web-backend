@@ -54,11 +54,17 @@ public class AutenticacaoFilter extends OncePerRequestFilter {
                 LOGGER.warn("[AUTENTICACAO] Assinatura do token inválida: {}", e.getMessage());
             } catch (IllegalArgumentException e) {
                 LOGGER.warn("[AUTENTICACAO] Token ausente ou vazio: {}", e.getMessage());
+            } catch (Exception e) {
+                LOGGER.warn("[AUTENTICACAO] Erro inesperado ao processar o token: {}", e.getMessage());
             }
         }
 
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            registrarAutenticacaoNoContexto(request, username, jwtToken);
+            try {
+                registrarAutenticacaoNoContexto(request, username, jwtToken);
+            } catch (Exception e) {
+                LOGGER.warn("[AUTENTICACAO] Falha ao autenticar usuário '{}': {}", username, e.getMessage());
+            }
         }
 
         filterChain.doFilter(request, response);

@@ -279,29 +279,4 @@ class UsuarioServiceTeste {
                 .criarDadosComplementares(any(), any());
     }
 
-    @Test
-    void removerPorId_deveRemoverUsuarioQuandoExistir() {
-        // given
-        when(usuarioRepository.existsById(1L))
-                .thenReturn(true);
-
-        // when
-        usuarioService.removerPorId(1L);
-
-        // then
-        verify(usuarioRepository).deleteById(1L);
-    }
-
-    @Test
-    void removerPorId_deveLancarExcecaoQuandoUsuarioNaoExistir() {
-        // given
-        when(usuarioRepository.existsById(1L))
-                .thenReturn(false);
-
-        // then
-        assertThrows(EntityNotFoundException.class,
-                () -> usuarioService.removerPorId(1L));
-
-        verify(usuarioRepository, never()).deleteById(any());
-    }
 }

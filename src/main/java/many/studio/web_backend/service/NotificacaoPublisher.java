@@ -37,7 +37,7 @@ public class NotificacaoPublisher {
         } catch (AmqpException ex) {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
-                    "Nao foi possivel enviar a notificacao no momento. Tente novamente.");
+                    "Não foi possível enviar a notificação no momento. Tente novamente.");
         }
     }
 

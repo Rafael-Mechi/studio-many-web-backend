@@ -156,8 +156,8 @@ public class AgendamentoHelper {
     }
 
     public Boolean isPacoteAtivo(Long pacoteId) {
-        Optional<Pacote> p = pacoteRepository.findById(pacoteId);
-        Pacote pacote = p.get();
+        Pacote pacote = pacoteRepository.findById(pacoteId)
+                .orElseThrow(() -> new EntityNotFoundException("Pacote não encontrado"));
 
         return pacote.getAtivo();
     }

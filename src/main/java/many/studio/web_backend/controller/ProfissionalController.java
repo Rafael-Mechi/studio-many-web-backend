@@ -6,6 +6,7 @@ import many.studio.web_backend.dto.profissional.*;
 import many.studio.web_backend.dto.usuario.UsuarioDetalhesDto;
 import many.studio.web_backend.service.ProfissionalService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -43,6 +44,7 @@ public class ProfissionalController {
 
     @DeleteMapping("/{profissionalId}")
     @SecurityRequirement(name = "Bearer")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deletarProfissional(@PathVariable Long profissionalId){
         profissionalService.deletarProfissional(profissionalId);
         return ResponseEntity.noContent().build();
