@@ -31,6 +31,9 @@ class ProfissionalServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private ContaService contaService;
+
     @InjectMocks
     private ProfissionalService profissionalService;
 
@@ -62,8 +65,7 @@ class ProfissionalServiceTest {
 
             profissionalService.deletarProfissional(1L);
 
-            assertFalse(profissional.getUsuario().getAtivo());
-            verify(profissionalRepository, times(1)).save(profissional);
+            verify(contaService, times(1)).desativarMinhaConta(1L);
         }
     }
 }

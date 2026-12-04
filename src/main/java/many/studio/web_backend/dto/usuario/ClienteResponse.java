@@ -5,6 +5,7 @@ import java.util.List;
 
 public class ClienteResponse {
     private Long id;
+    private Long usuarioId;
     private String nome;
     private String telefone;
     private String email;
@@ -39,6 +40,14 @@ public class ClienteResponse {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Long getUsuarioId() {
+        return usuarioId;
+    }
+
+    public void setUsuarioId(Long usuarioId) {
+        this.usuarioId = usuarioId;
     }
 
     public String getNome() {

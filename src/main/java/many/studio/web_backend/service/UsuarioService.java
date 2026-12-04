@@ -210,13 +210,6 @@ public class UsuarioService {
         return nome;
     }
 
-    public void removerPorId(Long id) {
-        if (!usuarioRepository.existsById(id)) {
-            throw new EntityNotFoundException("Usuário não encontrado");
-        }
-        usuarioRepository.deleteById(id);
-    }
-
     public void atualizarMeuPerfil(Long usuarioId, MeuPerfilUpdateRequest dto) {
         Optional<Profissional> profissionalOpt = profissionalRepository.findByUsuario_Id(usuarioId);
         if (profissionalOpt.isPresent()) {
@@ -281,13 +274,8 @@ public class UsuarioService {
     }
 
     public Usuario findById(Long id) {
-        Optional<Usuario> usuarioOpt = usuarioRepository.findById(id);
-        Usuario usuario = usuarioOpt.get();
-
-        if(usuario == null){
-            throw new EntityNotFoundException("Usuário não encontrado");
-        }
-        return usuario;
+        return usuarioRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Usuário não encontrado"));
     }
 
     /**
@@ -369,19 +357,21 @@ public class UsuarioService {
             usuarioIdFiltro = id;
 
         } else {
-            throw new IllegalArgumentException("Role inválida: " + role);
+            throw new IllegalArgumentException("Perfil inválido");
         }
 
         for (Cliente c : clientesAlvo) {
             ClienteResponse clienteResponse = new ClienteResponse();
-            Optional<Usuario> u = clienteRepository.findUsuarioByClienteId(c.getId());
+            Usuario usuario = clienteRepository.findUsuarioByClienteId(c.getId())
+                    .orElseThrow(() -> new EntityNotFoundException("Usuário não encontrado"));
 
             clienteResponse.setId(c.getId());
+            clienteResponse.setUsuarioId(usuario.getId());
             clienteResponse.setNome(c.getNome());
-            clienteResponse.setEmail(u.get().getEmail());
+            clienteResponse.setEmail(usuario.getEmail());
             clienteResponse.setFotoUrl(c.getFotoUrl());
-            clienteResponse.setClienteDesde(u.get().getCriadoEm().toLocalDate());
-            clienteResponse.setContaAtiva(u.get().getAtivo());
+            clienteResponse.setClienteDesde(usuario.getCriadoEm().toLocalDate());
+            clienteResponse.setContaAtiva(usuario.getAtivo());
             clienteResponse.setCpf(c.getDocumento());
             clienteResponse.setTelefone(c.getTelefone());
             clienteResponse.setQtdNoShows(
@@ -427,7 +417,7 @@ public class UsuarioService {
         } else if (role.equals("ROLE_ADMIN")){
             profissionais = profissionalRepository.findAll();
         } else {
-            throw new IllegalArgumentException("Role inválida: " + role);
+            throw new IllegalArgumentException("Perfil inválido");
         }
 
         LocalDateTime agora = LocalDateTime.now();
