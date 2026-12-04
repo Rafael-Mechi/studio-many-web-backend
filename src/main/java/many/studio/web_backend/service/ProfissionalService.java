@@ -22,14 +22,16 @@ public class ProfissionalService {
     private final ServicoProfissionalRepository servicoProfissionalRepository;
     private final ServicoRepository servicoRepository;
     private final DiasDeTrabalhoRepository diasDeTrabalhoRepository;
+    private final ContaService contaService;
 
-    public ProfissionalService(ProfissionalRepository profissionalRepository, PasswordEncoder passwordEncoder, UsuarioRepository usuarioRepository, ServicoProfissionalRepository servicoProfissionalRepository, ServicoRepository servicoRepository, DiasDeTrabalhoRepository diasDeTrabalhoRepository) {
+    public ProfissionalService(ProfissionalRepository profissionalRepository, PasswordEncoder passwordEncoder, UsuarioRepository usuarioRepository, ServicoProfissionalRepository servicoProfissionalRepository, ServicoRepository servicoRepository, DiasDeTrabalhoRepository diasDeTrabalhoRepository, ContaService contaService) {
         this.profissionalRepository = profissionalRepository;
         this.passwordEncoder = passwordEncoder;
         this.usuarioRepository = usuarioRepository;
         this.servicoProfissionalRepository = servicoProfissionalRepository;
         this.servicoRepository = servicoRepository;
         this.diasDeTrabalhoRepository = diasDeTrabalhoRepository;
+        this.contaService = contaService;
     }
 
     @Transactional
@@ -74,7 +76,8 @@ public class ProfissionalService {
                 Optional<Servico> servicoEncontrado = servicoRepository.findByNome(servico);
                 ServicoProfissional servicoProfissional = new ServicoProfissional();
                 servicoProfissional.setProfissional(profissional);
-                servicoProfissional.setServico(servicoEncontrado.get());
+                servicoProfissional.setServico(servicoEncontrado
+                        .orElseThrow(() -> new EntityNotFoundException("Serviço não encontrado")));
 
                 servicoProfissionalRepository.save(servicoProfissional);
             }
@@ -184,10 +187,7 @@ public class ProfissionalService {
         Profissional profissional = profissionalRepository.findById(profissionalId)
                 .orElseThrow(() -> new EntityNotFoundException("Profissional não encontrado"));
 
-        Usuario usuario = profissional.getUsuario();
-        usuario.setAtivo(false);
-
-        profissionalRepository.save(profissional);
+        contaService.desativarMinhaConta(profissional.getUsuario().getId());
     }
 
     public Profissional findByUsuarioId(Long id) {
@@ -210,7 +210,8 @@ public class ProfissionalService {
             throw new EntityNotFoundException("Profissional não encontrado");
         }
 
-        Profissional profissional = profissionalRepository.findById(id).get();
+        Profissional profissional = profissionalRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Profissional não encontrado"));
 
         List<ServicoProfissional> servicos = servicoProfissionalRepository.findAllByProfissionalId(id);
         List<String> servicosRealizados = new ArrayList<>();

@@ -99,8 +99,16 @@ public class PagamentoService {
         StatusPagamento status =
                 statusPagamentoRepository.findByEstado("pago");
 
+        if (status == null) {
+            throw new IllegalStateException("Status de pagamento 'pago' não encontrado");
+        }
+
         TipoPagamento tipoPagamento =
                 tipoPagamentoRepository.findByTipo("sinal");
+
+        if (tipoPagamento == null) {
+            throw new IllegalStateException("Tipo de pagamento 'sinal' não encontrado");
+        }
 
         String extensao = obterExtensao(comprovante);
 

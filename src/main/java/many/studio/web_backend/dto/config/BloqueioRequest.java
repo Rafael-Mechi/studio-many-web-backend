@@ -19,7 +19,7 @@ public class BloqueioRequest {
     private LocalTime horaFim;
 
     @NotBlank(message = "Motivo é obrigatório")
-    @Size(min = 3, max = 255, message = "Motivo deve ter entre 3 e 255 caracteres")
+    @Size(min = 3, max = 255, message = "Motivo inválido")
     private String motivo;
 
     public LocalDate getData() {

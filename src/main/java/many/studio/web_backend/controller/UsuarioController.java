@@ -170,56 +170,50 @@ public class UsuarioController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Deletar usuário")
-    @ApiResponses({
-            @ApiResponse(
-                    responseCode = "204",
-                    description = "Usuários é deletado com êxito",
-                    content = @Content(
-                            mediaType = "application/json",
-                            examples = @ExampleObject(value = """
-                                            {}
-                                    """)
-                    )
-            ),
-            @ApiResponse(
-                    responseCode = "404",
-                    description = "Nenhum usuário é encontrado",
-                    content = @Content(
-                            mediaType = "application/json",
-                            examples = @ExampleObject(value = """
-                                    {
-                                      "timestamp": "2026-04-30T01:39:57.172+00:00",
-                                      "status": 404,
-                                      "error": "Not Found",
-                                      "path": "/usuarios/22"
-                                    }
-                                    """)
-                    )
-            )
-    })
-    @ApiResponse(
-            responseCode = "401",
-            description = "Não autorizado",
-            content = @Content(
-                    mediaType = "application/json",
-                    examples = @ExampleObject(value = """
-                                {
-                                  "timestamp": "2026-04-29T00:57:04.487+00:00",
-                                  "status": 401,
-                                  "error": "Unauthorized",
-                                  "path": "/usuarios/id"
-                                }
-                            """)
-            )
-    )
+    @Operation(summary = "Desativar usuário pelo ID.")
+    @PatchMapping("/{id}/desativar")
     @SecurityRequirement(name = "Bearer")
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> removerUsuario(@PathVariable Long id) {
-        usuarioService.removerPorId(id);
+    public ResponseEntity<Void> desativarUsuario(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UsuarioDetalhesDto usuario,
+            HttpServletResponse response) {
 
+        String role = usuario.getAuthorities()
+                .iterator()
+                .next()
+                .getAuthority();
 
-        return ResponseEntity.status(204).build();
+        boolean ehProprio = id.equals(usuario.getId());
+        boolean ehAdmin = "ROLE_ADMIN".equalsIgnoreCase(role);
+
+        if (!ehProprio && !ehAdmin) {
+            // Profissional só pode desativar clientes; demais roles não podem
+            // desativar terceiros (evita IDOR — OWASP A01).
+            Usuario alvo = usuarioService.findById(id);
+            String perfilAlvo = alvo.getPerfil() != null ? alvo.getPerfil().getPerfil() : null;
+
+            if (!"ROLE_PROFISSIONAL".equalsIgnoreCase(role)
+                    || !"ROLE_CLIENTE".equalsIgnoreCase(perfilAlvo)) {
+                throw new ForbiddenException(
+                        "Você não tem permissão para acessar esse recurso");
+            }
+        }
+
+        contaService.desativarMinhaConta(id);
+
+        if (ehProprio) {
+            ResponseCookie cookie = ResponseCookie.from(COOKIE_NOME, "")
+                    .httpOnly(true)
+                    .secure(false)
+                    .sameSite("Strict")
+                    .path("/")
+                    .maxAge(0)
+                    .build();
+
+            response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+        }
+
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/me")
@@ -359,27 +353,6 @@ public class UsuarioController {
                         servicoService.listarServicosPorProfissional(profissionalId)
                 )
         );
-    }
-
-    @Operation(summary = "Apagar conta (soft delete) e cancelar agendamentos futuros")
-    @PatchMapping("/me/desativar")
-    @SecurityRequirement(name = "Bearer")
-    public ResponseEntity<Void> desativarMinhaConta(
-            @AuthenticationPrincipal UsuarioDetalhesDto usuario,
-            HttpServletResponse response) {
-        contaService.desativarMinhaConta(usuario.getId());
-
-        ResponseCookie cookie = ResponseCookie.from(COOKIE_NOME, "")
-                .httpOnly(true)
-                .secure(false)
-                .sameSite("Strict")
-                .path("/")
-                .maxAge(0)
-                .build();
-
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-
-        return ResponseEntity.noContent().build();
     }
 
     private void exigirProfissional(UsuarioDetalhesDto usuario) {

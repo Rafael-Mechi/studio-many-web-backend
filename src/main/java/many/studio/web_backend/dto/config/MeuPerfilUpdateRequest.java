@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 public class MeuPerfilUpdateRequest {
 
     @NotBlank(message = "Nome é obrigatório")
-    @Size(min = 3, max = 75, message = "Nome deve ter entre 3 e 75 caracteres")
+    @Size(min = 3, max = 75, message = "Nome inválido")
     private String nome;
 
     @NotBlank(message = "Telefone é obrigatório")

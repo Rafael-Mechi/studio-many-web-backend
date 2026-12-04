@@ -25,7 +25,7 @@ public class UsuarioCriacaoDto {
     @Schema(description = "Telefone do usuário", example = "987654321")
     private String telefone;
 
-    @CPF
+    @CPF(message = "CPF inválido")
     @Schema(description = "cpf do usuário", example = "52155468865")
     private String documento;
 

@@ -80,7 +80,7 @@ public class OtpService {
     public void solicitar(SolicitarOtpRequest dto) {
         String destino = somenteDigitos(dto.getDestino());
         if (destino.length() < 10 || destino.length() > 11) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Telefone invalido");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Telefone inválido");
         }
 
         invalidarPendentes(destino);
@@ -115,34 +115,34 @@ public class OtpService {
         String codigo = somenteDigitos(dto.getCodigo());
 
         if (destino.isBlank() || codigo.length() != TAMANHO_CODIGO) {
-            throw new OtpInvalidoException("Codigo invalido ou expirado");
+            throw new OtpInvalidoException("Código inválido ou expirado");
         }
 
         OtpCodigo otp = otpCodigoRepository
                 .findFirstByDestinoAndUsadoFalseOrderByCriadoEmDesc(destino)
-                .orElseThrow(() -> new OtpInvalidoException("Codigo invalido ou expirado"));
+                .orElseThrow(() -> new OtpInvalidoException("Código inválido ou expirado"));
 
         if (Boolean.TRUE.equals(otp.getVerificado())) {
-            throw new OtpInvalidoException("Codigo invalido ou expirado");
+            throw new OtpInvalidoException("Código inválido ou expirado");
         }
 
         if (otp.getExpiraEm().isBefore(LocalDateTime.now())) {
             otp.setUsado(true);
             otpCodigoRepository.save(otp);
-            throw new OtpInvalidoException("Codigo invalido ou expirado");
+            throw new OtpInvalidoException("Código inválido ou expirado");
         }
 
         int tentativas = otp.getTentativas() == null ? 0 : otp.getTentativas();
         if (tentativas >= maxTentativas) {
             otp.setUsado(true);
             otpCodigoRepository.save(otp);
-            throw new OtpInvalidoException("Codigo invalido ou expirado");
+            throw new OtpInvalidoException("Código inválido ou expirado");
         }
 
         if (!hash(codigo).equals(otp.getCodigoHash())) {
             otp.setTentativas(tentativas + 1);
             otpCodigoRepository.save(otp);
-            throw new OtpInvalidoException("Codigo invalido ou expirado");
+            throw new OtpInvalidoException("Código inválido ou expirado");
         }
 
         String resetToken = UUID.randomUUID().toString();
@@ -159,16 +159,16 @@ public class OtpService {
      */
     public void redefinir(String resetToken, RedefinirSenhaOtpRequest dto) {
         if (resetToken == null || resetToken.isBlank()) {
-            throw new OtpInvalidoException("Sessao de redefinicao invalida ou expirada");
+            throw new OtpInvalidoException("Sessão de redefinição inválida ou expirada");
         }
 
         OtpCodigo otp = otpCodigoRepository
                 .findFirstByResetTokenAndUsadoFalseAndVerificadoTrueAndResetTokenExpiraEmAfter(
                         resetToken, LocalDateTime.now())
-                .orElseThrow(() -> new OtpInvalidoException("Sessao de redefinicao invalida ou expirada"));
+                .orElseThrow(() -> new OtpInvalidoException("Sessão de redefinição inválida ou expirada"));
 
         Usuario usuario = localizarUsuario(otp.getDestino())
-                .orElseThrow(() -> new OtpInvalidoException("Sessao de redefinicao invalida ou expirada"));
+                .orElseThrow(() -> new OtpInvalidoException("Sessão de redefinição inválida ou expirada"));
 
         usuario.setSenha(passwordEncoder.encode(dto.getNovaSenha()));
         usuarioRepository.save(usuario);
@@ -214,7 +214,7 @@ public class OtpService {
             byte[] hash = digest.digest(valor.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash);
         } catch (NoSuchAlgorithmException ex) {
-            throw new IllegalStateException("Algoritmo de hash indisponivel", ex);
+            throw new IllegalStateException("Algoritmo de hash indisponível", ex);
         }
     }
 }
