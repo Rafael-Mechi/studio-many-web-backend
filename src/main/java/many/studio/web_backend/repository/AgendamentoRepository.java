@@ -105,7 +105,8 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
         (SELECT COALESCE(SUM(pg.valor), 0) FROM Pagamento pg WHERE pg.agendamento = a AND pg.tipoPagamento.tipo = 'sinal' AND pg.statusPagamento.estado = 'pago'),
         a.sinalDevolvido,
         a.sinalDevolvidoEm,
-        CASE WHEN ai.canceladoEm IS NOT NULL THEN true ELSE false END
+        CASE WHEN ai.canceladoEm IS NOT NULL THEN true ELSE false END,
+        p.totalSessoes
     )
     FROM Agendamento a
     JOIN AgendamentoItem ai ON ai.agendamento.id = a.id

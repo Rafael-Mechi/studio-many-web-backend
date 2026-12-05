@@ -27,6 +27,7 @@ public class ResumoAgendamento {
     private Boolean sinalDevolvido;
     private LocalDateTime sinalDevolvidoEm;
     private Boolean sessaoCancelada;
+    private Integer totalSessoes;
 
     public ResumoAgendamento(
             Long id,
@@ -47,7 +48,8 @@ public class ResumoAgendamento {
             Double sinalPago,
             Boolean sinalDevolvido,
             LocalDateTime sinalDevolvidoEm,
-            Boolean sessaoCancelada
+            Boolean sessaoCancelada,
+            Integer totalSessoes
     ) {
         this.id = id;
         this.itemId = itemId;
@@ -71,6 +73,7 @@ public class ResumoAgendamento {
         this.sinalDevolvido = sinalDevolvido;
         this.sinalDevolvidoEm = sinalDevolvidoEm;
         this.sessaoCancelada = sessaoCancelada;
+        this.totalSessoes = totalSessoes;
     }
 
     public Long getId() {
@@ -247,5 +250,13 @@ public class ResumoAgendamento {
 
     public void setSessaoCancelada(Boolean sessaoCancelada) {
         this.sessaoCancelada = sessaoCancelada;
+    }
+
+    public Integer getTotalSessoes() {
+        return totalSessoes;
+    }
+
+    public void setTotalSessoes(Integer totalSessoes) {
+        this.totalSessoes = totalSessoes;
     }
 }
