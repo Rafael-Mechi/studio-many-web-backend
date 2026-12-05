@@ -278,7 +278,7 @@ public class NotificacaoAgendamentoService {
                     • Profissional: %s
                     • Data: %s
 
-                    Precisa remarcar ou cancelar? Pelo site dá até 24h antes do horário — depois disso, fale com a nossa equipe.
+                    Dentro de 24h do horário, alterações só acontecem por imprevistos do studio — se não puder vir, avise a equipe. Falta sem aviso é considerada no-show, sem devolução do sinal.
 
                     Até lá! 💙 *STUDIO ESSÊNCIA*
                     """.formatted(
@@ -318,7 +318,7 @@ public class NotificacaoAgendamentoService {
         corpo.append("Data: ").append(formatarDataHora(item.getInicioAtendimento())).append('\n');
         corpo.append("Pacote: ").append(nomePacote(agendamento)).append('\n');
         corpo.append('\n');
-        corpo.append("Precisa remarcar ou cancelar? Pelo site dá até 24h antes do horário — depois disso, fale com a nossa equipe.\n\n");
+        corpo.append("Dentro de 24h do horário, alterações só acontecem por imprevistos do studio — se não puder vir, avise a equipe. Falta sem aviso é considerada no-show, sem devolução do sinal.\n\n");
         corpo.append("Até lá!\n\n");
         corpo.append("— Studio Essência");
         return corpo.toString();
