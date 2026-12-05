@@ -266,7 +266,7 @@ public class NotificacaoAgendamentoService {
 
     /**
      * Lembrete ~48h antes da sessão: reforça data/horário e a janela de
-     * cancelamento/reagendamento pelo app (regra das 24h).
+     * cancelamento/reagendamento pelo site (regra das 24h).
      */
     public void notificarLembreteSessao(Agendamento agendamento, AgendamentoItem item) {
         try {
@@ -278,7 +278,7 @@ public class NotificacaoAgendamentoService {
                     • Profissional: %s
                     • Data: %s
 
-                    Precisa remarcar ou cancelar? Pelo app dá até 24h antes do horário — dentro desse prazo, quem altera é o studio. Fale com a nossa equipe.
+                    Precisa remarcar ou cancelar? Pelo site dá até 24h antes do horário — depois disso, fale com a nossa equipe.
 
                     Até lá! 💙 *STUDIO ESSÊNCIA*
                     """.formatted(
@@ -318,7 +318,7 @@ public class NotificacaoAgendamentoService {
         corpo.append("Data: ").append(formatarDataHora(item.getInicioAtendimento())).append('\n');
         corpo.append("Pacote: ").append(nomePacote(agendamento)).append('\n');
         corpo.append('\n');
-        corpo.append("Precisa remarcar ou cancelar? Pelo app dá até 24h antes do horário — dentro desse prazo, quem altera é o studio. Fale com a nossa equipe.\n\n");
+        corpo.append("Precisa remarcar ou cancelar? Pelo site dá até 24h antes do horário — depois disso, fale com a nossa equipe.\n\n");
         corpo.append("Até lá!\n\n");
         corpo.append("— Studio Essência");
         return corpo.toString();
