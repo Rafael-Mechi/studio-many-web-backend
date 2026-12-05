@@ -141,10 +141,40 @@ public class NotificacaoAgendamentoService {
             if (mensagem != null) {
                 enviarParaCliente(agendamento, mensagem);
             }
+
+            if (StatusAgendamento.AGENDADO.equals(estado)) {
+                notificarEmailConfirmacao(agendamento);
+            }
         } catch (RuntimeException ex) {
             log.error("Não foi possível montar a notificação de status do agendamento {}",
                     agendamento.getId(), ex);
         }
+    }
+
+    private void notificarEmailConfirmacao(Agendamento agendamento) {
+        String email = emailCliente(agendamento);
+        if (email == null) {
+            return;
+        }
+        agendarAposCommit(() -> {
+            try {
+                notificacaoPublisher.enviarEmail(email,
+                        "Agendamento confirmado — Studio Essência",
+                        corpoEmailConfirmacao(agendamento));
+            } catch (RuntimeException ex) {
+                log.error("Falha ao publicar e-mail de confirmação do agendamento {}",
+                        agendamento.getId(), ex);
+            }
+        });
+    }
+
+    private String corpoEmailConfirmacao(Agendamento agendamento) {
+        StringBuilder corpo = new StringBuilder();
+        corpo.append("Olá, ").append(nomeCliente(agendamento)).append(",\n\n");
+        corpo.append("Seu agendamento foi confirmado. Até lá! 💙\n\n");
+        corpo.append(detalhesAgendamento(agendamento, proximaData(agendamento)));
+        corpo.append("\n— Studio Essência");
+        return corpo.toString();
     }
 
     public void notificarCancelamento(Agendamento agendamento, boolean canceladoPeloStudio) {
