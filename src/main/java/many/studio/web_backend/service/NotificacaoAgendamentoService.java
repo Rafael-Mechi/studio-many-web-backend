@@ -127,7 +127,7 @@ public class NotificacaoAgendamentoService {
                 case StatusAgendamento.NO_SHOW -> """
                         Olá, %s. Sentimos sua falta no atendimento.
                         %s
-                        Se ainda tiver interesse, entre em contato com o studio para remarcar.
+                        Se ainda tiver interesse, é só fazer um novo agendamento pelo site.
                         """.formatted(nomeCliente(agendamento), detalhesAgendamento(agendamento, proximaData(agendamento)));
 
                 case StatusAgendamento.CONCLUIDO -> montarResumoConclusao(agendamento);
@@ -157,7 +157,7 @@ public class NotificacaoAgendamentoService {
                     %s
                     %s
                     %s
-                    Se precisar de ajuda para escolher um novo horário, é só chamar o studio.
+                    Para agendar novamente, é só fazer um novo agendamento pelo site.
                     💙 *STUDIO ESSENCIA*
                     """.formatted(
                     nomeCliente(agendamento),
@@ -207,7 +207,7 @@ public class NotificacaoAgendamentoService {
                     As demais sessões do pacote seguem mantidas — o sinal
                     continua reservado para elas.%s
 
-                    Se quiser remarcar esta sessão, é só chamar o studio. 😊
+                    Se quiser agendar uma nova sessão, é só fazer um novo agendamento pelo site. 😊
                     💙 *STUDIO ESSÊNCIA*
                     """.formatted(
                     nomeCliente(agendamento),
@@ -259,7 +259,7 @@ public class NotificacaoAgendamentoService {
         }
         corpo.append('\n');
         corpo.append("As demais sessões do pacote seguem mantidas — o sinal continua reservado para elas.\n\n");
-        corpo.append("Se quiser remarcar esta sessão, é só chamar o studio.\n\n");
+        corpo.append("Se quiser agendar uma nova sessão, é só fazer um novo agendamento pelo site.\n\n");
         corpo.append("— Studio Essência");
         return corpo.toString();
     }
@@ -380,7 +380,7 @@ public class NotificacaoAgendamentoService {
                     .append(textoSinal.replace("*", ""))
                     .append("\n\n");
         }
-        corpo.append("Se precisar remarcar, é só chamar o studio — teremos prazer em ajudar você a encontrar um novo horário.\n\n");
+        corpo.append("Para agendar novamente, basta fazer um novo agendamento pelo site.\n\n");
         corpo.append("— Studio Essência");
         return corpo.toString();
     }
@@ -441,7 +441,7 @@ public class NotificacaoAgendamentoService {
                 Olá, %s. Seu agendamento foi cancelado.
                 %s
                 %s
-                Se precisar de ajuda para escolher um novo horário, é só chamar o studio.
+                Para agendar novamente, é só fazer um novo agendamento pelo site.
                 """.formatted(
                 nomeCliente(agendamento),
                 detalhesAgendamento(agendamento, proximaData(agendamento)),
