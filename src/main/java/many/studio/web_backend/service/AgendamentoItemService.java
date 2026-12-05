@@ -58,6 +58,10 @@ public class AgendamentoItemService {
         AgendamentoItem item = agendamentoItemRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Item não encontrado"));
 
+        if (item.getCanceladoEm() != null) {
+            throw new EntityConflictException("Esta sessão está cancelada e não pode ser reagendada");
+        }
+
         Agendamento agendamento = item.getAgendamento();
         if (!agendamentoHelper.isUsuarioValidoParaAlterarAgendamento(
                 usuarioLogado.getId(),

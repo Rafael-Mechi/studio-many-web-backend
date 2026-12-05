@@ -21,6 +21,7 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
         JOIN a.itens ai
         WHERE a.profissional.id = :profissionalId
           AND ai.inicioAtendimento > CURRENT_TIMESTAMP
+          AND ai.canceladoEm IS NULL
           AND a.statusAgendamento.estado NOT IN ('cancelado', 'concluido', 'recusado', 'no-show')
     """)
     List<Agendamento> findFuturosAtivosByProfissionalId(@Param("profissionalId") Long profissionalId);
@@ -40,6 +41,7 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
         JOIN a.statusAgendamento sa
         WHERE s.nome = :nomeServico
         AND sa.estado NOT IN ('cancelado', 'concluido', 'recusado', 'no-show')
+        AND ai.canceladoEm IS NULL
     """)
     List<HorarioIndisponivelDto> buscarAgendamentosIndisponiveis(String nomeServico);
 
@@ -102,7 +104,8 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
         sa.estado,
         (SELECT COALESCE(SUM(pg.valor), 0) FROM Pagamento pg WHERE pg.agendamento = a AND pg.tipoPagamento.tipo = 'sinal' AND pg.statusPagamento.estado = 'pago'),
         a.sinalDevolvido,
-        a.sinalDevolvidoEm
+        a.sinalDevolvidoEm,
+        CASE WHEN ai.canceladoEm IS NOT NULL THEN true ELSE false END
     )
     FROM Agendamento a
     JOIN AgendamentoItem ai ON ai.agendamento.id = a.id
@@ -127,6 +130,7 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
     WHERE a.cliente.id = :clienteId
       AND a.statusAgendamento.estado IN :status
       AND ai.inicioAtendimento >= CURRENT_TIMESTAMP
+      AND ai.canceladoEm IS NULL
       AND (:usuarioId IS NULL OR ai.profissional.usuario.id = :usuarioId)
 """)
     Long countAgendamentosPendentes(
@@ -141,7 +145,7 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
         s.nome,
         ai.inicioAtendimento,
         p.nome,
-        sa.estado,
+        CASE WHEN ai.canceladoEm IS NOT NULL THEN 'cancelado' ELSE sa.estado END,
         s.preco,
         (SELECT COALESCE(SUM(pg.valor), 0) FROM Pagamento pg WHERE pg.agendamento = a AND pg.tipoPagamento.tipo = 'sinal' AND pg.statusPagamento.estado = 'pago')
     )
@@ -172,6 +176,7 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
     JOIN ai.profissional prof
     JOIN a.statusAgendamento sa
     WHERE a.cliente.id = :clienteId
+      AND ai.canceladoEm IS NULL
       AND (:usuarioId IS NULL OR prof.usuario.id = :usuarioId)
 """)
     List<TotalGastoItem> buscarItensTotalGasto(

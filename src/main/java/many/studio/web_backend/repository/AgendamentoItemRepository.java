@@ -34,6 +34,7 @@ public interface AgendamentoItemRepository extends JpaRepository<AgendamentoItem
         FROM AgendamentoItem ai
         WHERE ai.profissional.id = :profissionalId
         AND ai.agendamento.statusAgendamento.estado NOT IN ('cancelado', 'concluido', 'recusado', 'no-show')
+        AND ai.canceladoEm IS NULL
     """)
         List<AgendamentoItem> findAgendamentosQueOcupamHorario(
                 @Param("profissionalId") Long profissionalId
@@ -45,6 +46,7 @@ public interface AgendamentoItemRepository extends JpaRepository<AgendamentoItem
             JOIN ai.agendamento a
             WHERE ai.servico.id = :servicoId
               AND a.statusAgendamento.estado = 'concluido'
+              AND ai.canceladoEm IS NULL
             """)
     long countConcluidosPorServicoId(@Param("servicoId") Long servicoId);
 }

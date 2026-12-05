@@ -404,6 +404,69 @@ public class AgendamentoService {
                 agendamento, admin || profissionalEncarregado);
     }
 
+    /**
+     * Cancela uma única sessão (item) de um agendamento. As demais sessões do
+     * pacote são mantidas e o sinal não é devolvido. Quando a sessão cancelada
+     * era a última ativa, o agendamento inteiro é cancelado (com fluxo de sinal).
+     */
+    @Transactional
+    public void cancelarSessao(Long idItem, CancelarAgendamentoRequest requestDto, Long idUsuario){
+        AgendamentoItem item = agendamentoItemRepository.findById(idItem)
+                .orElseThrow(() -> new EntityNotFoundException("Sessão não encontrada"));
+
+        if (item.getCanceladoEm() != null) {
+            throw new EntityConflictException("Esta sessão já está cancelada");
+        }
+
+        Agendamento agendamento = item.getAgendamento();
+        if (agendamento == null
+                || !(agendamentoHelper.isUsuarioValidoParaCancelamentoDeAgendamento(
+                        idUsuario, agendamento.getId()))) {
+            throw new NonAuthorizedException("Erro ao cancelar agendamento");
+        }
+        validarStatusEditavel(agendamento);
+
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new EntityNotFoundException("Usuário não encontrado"));
+
+        boolean admin = usuario.getPerfil() != null
+                && "ROLE_ADMIN".equals(usuario.getPerfil().getPerfil());
+        boolean profissionalEncarregado = agendamentoHelper
+                .isProfissionalEncarregado(idUsuario, agendamento);
+        boolean canceladoPeloStaff = admin || profissionalEncarregado;
+
+        if (item.getInicioAtendimento() != null
+                && item.getInicioAtendimento().isBefore(LocalDateTime.now().plusHours(24))
+                && !canceladoPeloStaff) {
+            throw new NonAuthorizedException("Não é possível cancelar agendamento com menos de 24 horas");
+        }
+
+        item.setCanceladoEm(LocalDateTime.now());
+        item.setCanceladoMotivo(requestDto.getMotivo());
+        agendamentoItemRepository.save(item);
+
+        boolean restamSessoesAtivas = agendamentoItemRepository
+                .findByAgendamentoId(agendamento.getId())
+                .stream()
+                .anyMatch(i -> i.getCanceladoEm() == null);
+
+        if (!restamSessoesAtivas) {
+            StatusAgendamento statusCancelado = statusAgendamentoRepository
+                    .findByEstado(StatusAgendamento.CANCELADO)
+                    .orElseThrow(() ->
+                            new EntityNotFoundException("Status cancelado não encontrado"));
+
+            agendamento.setStatusAgendamento(statusCancelado);
+            agendamento.setCanceladoEm(LocalDateTime.now());
+            agendamento.setCancelamentoMotivo(requestDto.getMotivo());
+            agendamentoRepository.save(agendamento);
+            notificacaoAgendamentoService.notificarCancelamento(agendamento, canceladoPeloStaff);
+        } else {
+            notificacaoAgendamentoService.notificarCancelamentoSessao(
+                    agendamento, item);
+        }
+    }
+
     @Transactional
     public void atualizarDevolucaoSinal(
             Long idAgendamento,

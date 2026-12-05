@@ -187,6 +187,83 @@ public class NotificacaoAgendamentoService {
         }
     }
 
+    /**
+     * Avisa o cliente que UMA sessão do pacote foi cancelada. As demais sessões
+     * continuam mantidas e o sinal não é devolvido.
+     */
+    public void notificarCancelamentoSessao(
+            Agendamento agendamento,
+            AgendamentoItem item
+    ) {
+        try {
+            String mensagem = """
+                    Olá, %s! Uma sessão do seu pacote foi cancelada.
+
+                    *Sessão cancelada*
+                    • Serviço: %s
+                    • Profissional: %s
+                    • Data: %s
+
+                    As demais sessões do pacote seguem mantidas — o sinal
+                    continua reservado para elas.%s
+
+                    Se quiser remarcar esta sessão, é só chamar o studio. 😊
+                    💙 *STUDIO ESSÊNCIA*
+                    """.formatted(
+                    nomeCliente(agendamento),
+                    nomeServico(item, agendamento),
+                    nomeProfissional(item, agendamento),
+                    formatarDataHora(item.getInicioAtendimento()),
+                    complementoMotivoSessao(item));
+
+            enviarParaCliente(agendamento, mensagem);
+
+            String email = emailCliente(agendamento);
+            if (email != null) {
+                agendarAposCommit(() -> {
+                    try {
+                        notificacaoPublisher.enviarEmail(email,
+                                "Sessão cancelada — Studio Essência",
+                                corpoEmailCancelamentoSessao(agendamento, item));
+                    } catch (RuntimeException ex) {
+                        log.error("Falha ao publicar e-mail de sessão cancelada do agendamento {}",
+                                agendamento.getId(), ex);
+                    }
+                });
+            }
+        } catch (RuntimeException ex) {
+            log.error("Não foi possível montar a notificação de sessão cancelada do agendamento {}",
+                    agendamento.getId(), ex);
+        }
+    }
+
+    private String complementoMotivoSessao(AgendamentoItem item) {
+        String motivo = item.getCanceladoMotivo();
+        return (motivo == null || motivo.isBlank())
+                ? ""
+                : "\n📝 *Motivo informado:* " + motivo;
+    }
+
+    private String corpoEmailCancelamentoSessao(Agendamento agendamento, AgendamentoItem item) {
+        StringBuilder corpo = new StringBuilder();
+        corpo.append("Olá, ").append(nomeCliente(agendamento)).append(",\n\n");
+        corpo.append("Uma sessão do seu pacote foi cancelada.\n\n");
+        corpo.append("SESSÃO CANCELADA\n");
+        corpo.append("Serviço: ").append(nomeServico(item, agendamento)).append('\n');
+        corpo.append("Profissional: ").append(nomeProfissional(item, agendamento)).append('\n');
+        corpo.append("Data: ").append(formatarDataHora(item.getInicioAtendimento())).append('\n');
+        corpo.append("Pacote: ").append(nomePacote(agendamento)).append('\n');
+        if (item.getCanceladoMotivo() != null && !item.getCanceladoMotivo().isBlank()) {
+            corpo.append('\n');
+            corpo.append("Motivo informado: ").append(item.getCanceladoMotivo()).append('\n');
+        }
+        corpo.append('\n');
+        corpo.append("As demais sessões do pacote seguem mantidas — o sinal continua reservado para elas.\n\n");
+        corpo.append("Se quiser remarcar esta sessão, é só chamar o studio.\n\n");
+        corpo.append("— Studio Essência");
+        return corpo.toString();
+    }
+
     private String complementoSinal(boolean canceladoPeloStudio, boolean sinalPago) {
         if (!sinalPago) {
             return "";
