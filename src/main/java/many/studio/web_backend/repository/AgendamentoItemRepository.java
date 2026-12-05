@@ -38,4 +38,13 @@ public interface AgendamentoItemRepository extends JpaRepository<AgendamentoItem
         List<AgendamentoItem> findAgendamentosQueOcupamHorario(
                 @Param("profissionalId") Long profissionalId
         );
+
+    @Query("""
+            SELECT COUNT(ai)
+            FROM AgendamentoItem ai
+            JOIN ai.agendamento a
+            WHERE ai.servico.id = :servicoId
+              AND a.statusAgendamento.estado = 'concluido'
+            """)
+    long countConcluidosPorServicoId(@Param("servicoId") Long servicoId);
 }
