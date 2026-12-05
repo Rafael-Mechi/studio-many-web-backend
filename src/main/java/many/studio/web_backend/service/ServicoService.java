@@ -16,6 +16,7 @@ import many.studio.web_backend.exception.EntityConflictException;
 import many.studio.web_backend.exception.EntityNotFoundException;
 import many.studio.web_backend.mapper.PacoteMapper;
 import many.studio.web_backend.mapper.ServicoMapper;
+import many.studio.web_backend.repository.AgendamentoItemRepository;
 import many.studio.web_backend.repository.CategoriaServicoRepository;
 import many.studio.web_backend.repository.PacoteRepository;
 import many.studio.web_backend.repository.ProfissionalRepository;
@@ -46,13 +47,15 @@ public class ServicoService {
     private final ServicoProfissionalRepository servicoProfissionalRepository;
     private final ProfissionalRepository profissionalRepository;
     private final CategoriaServicoRepository categoriaServicoRepository;
+    private final AgendamentoItemRepository agendamentoItemRepository;
 
-    public ServicoService(PacoteRepository pacoteRepository, ServicoRepository servicoRepository, ServicoProfissionalRepository servicoProfissionalRepository, ProfissionalRepository profissionalRepository, CategoriaServicoRepository categoriaServicoRepository) {
+    public ServicoService(PacoteRepository pacoteRepository, ServicoRepository servicoRepository, ServicoProfissionalRepository servicoProfissionalRepository, ProfissionalRepository profissionalRepository, CategoriaServicoRepository categoriaServicoRepository, AgendamentoItemRepository agendamentoItemRepository) {
         this.pacoteRepository = pacoteRepository;
         this.servicoRepository = servicoRepository;
         this.servicoProfissionalRepository = servicoProfissionalRepository;
         this.profissionalRepository = profissionalRepository;
         this.categoriaServicoRepository = categoriaServicoRepository;
+        this.agendamentoItemRepository = agendamentoItemRepository;
     }
 
 
@@ -266,6 +269,7 @@ public class ServicoService {
                     sp.getProfissional().getFotoUrl()));
         }
         dto.setProfissionais(profissionais);
+        dto.setTotalAgendamentos(agendamentoItemRepository.countConcluidosPorServicoId(s.getId()));
 
         return dto;
     }

@@ -20,6 +20,15 @@ public class AgendamentoItem {
     @Column(name = "checkin_em")
     private LocalDateTime checkinEm;
 
+    @Column(name = "cancelado_em")
+    private LocalDateTime canceladoEm;
+
+    @Column(name = "cancelado_motivo")
+    private String canceladoMotivo;
+
+    @Column(name = "lembrete_48h_em")
+    private LocalDateTime lembrete48hEm;
+
     @ManyToOne
     @JoinColumn(name = "agendamento_id")
     private Agendamento agendamento;
@@ -62,6 +71,30 @@ public class AgendamentoItem {
 
     public void setCheckinEm(LocalDateTime checkinEm) {
         this.checkinEm = checkinEm;
+    }
+
+    public LocalDateTime getCanceladoEm() {
+        return canceladoEm;
+    }
+
+    public void setCanceladoEm(LocalDateTime canceladoEm) {
+        this.canceladoEm = canceladoEm;
+    }
+
+    public String getCanceladoMotivo() {
+        return canceladoMotivo;
+    }
+
+    public void setCanceladoMotivo(String canceladoMotivo) {
+        this.canceladoMotivo = canceladoMotivo;
+    }
+
+    public LocalDateTime getLembrete48hEm() {
+        return lembrete48hEm;
+    }
+
+    public void setLembrete48hEm(LocalDateTime lembrete48hEm) {
+        this.lembrete48hEm = lembrete48hEm;
     }
 
     public Agendamento getAgendamento() {

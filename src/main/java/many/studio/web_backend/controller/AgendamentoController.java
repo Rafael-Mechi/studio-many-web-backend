@@ -59,6 +59,13 @@ public class AgendamentoController {
         return ResponseEntity.status(200).build();
     }
 
+    @PatchMapping("/itens/{itemId}/cancelar")
+    @SecurityRequirement(name = "Bearer")
+    public ResponseEntity<Void> cancelarSessao(@PathVariable Long itemId, @RequestBody CancelarAgendamentoRequest requestDto, @AuthenticationPrincipal UsuarioDetalhesDto usuario){
+        agendamentoService.cancelarSessao(itemId, requestDto, usuario.getId());
+        return ResponseEntity.status(200).build();
+    }
+
     @PatchMapping("/{idAgendamento}/sinal-devolvido")
     @SecurityRequirement(name = "Bearer")
     public ResponseEntity<Void> atualizarDevolucaoSinal(

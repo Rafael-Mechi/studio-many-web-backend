@@ -44,6 +44,9 @@ public class ServicoListarDto {
     @Schema(description = "Profissionais que fazem o serviço", example = "[{\"id\": 1, \"name\": \"Juliana\"}, {\"id\": 2, \"name\": \"Caroline\"}]")
     private List<ProfissionaisPorServicoDto> profissionais;
 
+    @Schema(description = "Quantidade de agendamentos concluídos com este serviço", example = "42")
+    private Long totalAgendamentos;
+
     public ServicoListarDto(Long id, String nome, String descricao, String fotoUrl, Integer duracaoMinutos, Double preco, Double sinalValor, Boolean ativo, LocalDateTime criadoEm, String categoria, List<ProfissionaisPorServicoDto> profissionais) {
         this.id = id;
         this.nome = nome;
@@ -154,5 +157,13 @@ public class ServicoListarDto {
 
     public void setProfissionais(List<ProfissionaisPorServicoDto> profissionais) {
         this.profissionais = profissionais;
+    }
+
+    public Long getTotalAgendamentos() {
+        return totalAgendamentos;
+    }
+
+    public void setTotalAgendamentos(Long totalAgendamentos) {
+        this.totalAgendamentos = totalAgendamentos;
     }
 }
