@@ -1,5 +1,7 @@
 package many.studio.web_backend.dto.usuario;
 
+import java.time.LocalDateTime;
+
 public class ProfissionalResponse {
     private Long id;
     private String nome;
@@ -10,6 +12,7 @@ public class ProfissionalResponse {
     private Integer qtdAgendamentos;
     private Boolean ausenteHoje;
     private String motivoAusencia;
+    private LocalDateTime ausenteAte;
 
     public ProfissionalResponse() {
     }
@@ -84,5 +87,13 @@ public class ProfissionalResponse {
 
     public void setMotivoAusencia(String motivoAusencia) {
         this.motivoAusencia = motivoAusencia;
+    }
+
+    public LocalDateTime getAusenteAte() {
+        return ausenteAte;
+    }
+
+    public void setAusenteAte(LocalDateTime ausenteAte) {
+        this.ausenteAte = ausenteAte;
     }
 }

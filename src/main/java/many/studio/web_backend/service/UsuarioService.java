@@ -452,6 +452,7 @@ public class UsuarioService {
             Bloqueio bloqueioAtivo = bloqueioAtivoPorProfissional.get(p.getId());
             profissionalResponse.setAusenteHoje(bloqueioAtivo != null);
             profissionalResponse.setMotivoAusencia(bloqueioAtivo != null ? bloqueioAtivo.getMotivo() : null);
+            profissionalResponse.setAusenteAte(bloqueioAtivo != null ? bloqueioAtivo.getFim() : null);
 
             profissionalResponses.add(profissionalResponse);
         }
