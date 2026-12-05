@@ -264,6 +264,66 @@ public class NotificacaoAgendamentoService {
         return corpo.toString();
     }
 
+    /**
+     * Lembrete ~48h antes da sessão: reforça data/horário e a janela de
+     * cancelamento/reagendamento pelo app (regra das 24h).
+     */
+    public void notificarLembreteSessao(Agendamento agendamento, AgendamentoItem item) {
+        try {
+            String mensagem = """
+                    Olá, %s! Passando para lembrar do seu horário. 📅
+
+                    *Detalhes da sessão*
+                    • Serviço: %s
+                    • Profissional: %s
+                    • Data: %s
+
+                    Precisa remarcar ou cancelar? Pelo app dá até 24h antes do horário — depois disso a alteração fica sujeita à avaliação do studio.
+
+                    Até lá! 💙 *STUDIO ESSÊNCIA*
+                    """.formatted(
+                    nomeCliente(agendamento),
+                    nomeServico(item, agendamento),
+                    nomeProfissional(item, agendamento),
+                    formatarDataHora(item.getInicioAtendimento()));
+
+            enviarParaCliente(agendamento, mensagem);
+
+            String email = emailCliente(agendamento);
+            if (email != null) {
+                agendarAposCommit(() -> {
+                    try {
+                        notificacaoPublisher.enviarEmail(email,
+                                "Lembrete do seu horário — Studio Essência",
+                                corpoEmailLembreteSessao(agendamento, item));
+                    } catch (RuntimeException ex) {
+                        log.error("Falha ao publicar e-mail de lembrete do agendamento {}",
+                                agendamento.getId(), ex);
+                    }
+                });
+            }
+        } catch (RuntimeException ex) {
+            log.error("Não foi possível montar o lembrete do agendamento {}",
+                    agendamento.getId(), ex);
+        }
+    }
+
+    private String corpoEmailLembreteSessao(Agendamento agendamento, AgendamentoItem item) {
+        StringBuilder corpo = new StringBuilder();
+        corpo.append("Olá, ").append(nomeCliente(agendamento)).append(",\n\n");
+        corpo.append("Passando para lembrar do seu horário.\n\n");
+        corpo.append("DETALHES DA SESSÃO\n");
+        corpo.append("Serviço: ").append(nomeServico(item, agendamento)).append('\n');
+        corpo.append("Profissional: ").append(nomeProfissional(item, agendamento)).append('\n');
+        corpo.append("Data: ").append(formatarDataHora(item.getInicioAtendimento())).append('\n');
+        corpo.append("Pacote: ").append(nomePacote(agendamento)).append('\n');
+        corpo.append('\n');
+        corpo.append("Precisa remarcar ou cancelar? Pelo app dá até 24h antes do horário — depois disso a alteração fica sujeita à avaliação do studio.\n\n");
+        corpo.append("Até lá!\n\n");
+        corpo.append("— Studio Essência");
+        return corpo.toString();
+    }
+
     private String complementoSinal(boolean canceladoPeloStudio, boolean sinalPago) {
         if (!sinalPago) {
             return "";

@@ -49,4 +49,18 @@ public interface AgendamentoItemRepository extends JpaRepository<AgendamentoItem
               AND ai.canceladoEm IS NULL
             """)
     long countConcluidosPorServicoId(@Param("servicoId") Long servicoId);
+
+    @Query("""
+        SELECT ai
+        FROM AgendamentoItem ai
+        JOIN ai.agendamento a
+        WHERE ai.canceladoEm IS NULL
+          AND ai.lembrete48hEm IS NULL
+          AND ai.inicioAtendimento BETWEEN :inicio AND :fim
+          AND a.statusAgendamento.estado NOT IN ('cancelado', 'concluido', 'recusado', 'no-show')
+    """)
+    List<AgendamentoItem> findSessoesParaLembrete48h(
+            @Param("inicio") java.time.LocalDateTime inicio,
+            @Param("fim") java.time.LocalDateTime fim
+    );
 }

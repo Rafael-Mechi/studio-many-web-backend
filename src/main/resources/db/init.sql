@@ -203,6 +203,7 @@ CREATE TABLE IF NOT EXISTS agendamento_itens (
                                                  checkin_em TIMESTAMP NULL,
                                                  cancelado_em TIMESTAMP NULL,
                                                  cancelado_motivo VARCHAR(255) NULL,
+                                                 lembrete_48h_em TIMESTAMP NULL,
                                                  agendamento_id BIGINT NOT NULL,
                                                  servico_id BIGINT NOT NULL,
                                                  profissional_id BIGINT NOT NULL,

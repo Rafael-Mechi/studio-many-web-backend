@@ -26,6 +26,9 @@ public class AgendamentoItem {
     @Column(name = "cancelado_motivo")
     private String canceladoMotivo;
 
+    @Column(name = "lembrete_48h_em")
+    private LocalDateTime lembrete48hEm;
+
     @ManyToOne
     @JoinColumn(name = "agendamento_id")
     private Agendamento agendamento;
@@ -84,6 +87,14 @@ public class AgendamentoItem {
 
     public void setCanceladoMotivo(String canceladoMotivo) {
         this.canceladoMotivo = canceladoMotivo;
+    }
+
+    public LocalDateTime getLembrete48hEm() {
+        return lembrete48hEm;
+    }
+
+    public void setLembrete48hEm(LocalDateTime lembrete48hEm) {
+        this.lembrete48hEm = lembrete48hEm;
     }
 
     public Agendamento getAgendamento() {
