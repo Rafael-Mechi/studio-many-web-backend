@@ -127,7 +127,7 @@ public class NotificacaoAgendamentoService {
                 case StatusAgendamento.NO_SHOW -> """
                         Olá, %s. Sentimos sua falta no atendimento.
                         %s
-                        Se ainda tiver interesse, entre em contato com o studio para remarcar.
+                        Se ainda tiver interesse, é só fazer um novo agendamento pelo site.
                         """.formatted(nomeCliente(agendamento), detalhesAgendamento(agendamento, proximaData(agendamento)));
 
                 case StatusAgendamento.CONCLUIDO -> montarResumoConclusao(agendamento);
@@ -141,10 +141,40 @@ public class NotificacaoAgendamentoService {
             if (mensagem != null) {
                 enviarParaCliente(agendamento, mensagem);
             }
+
+            if (StatusAgendamento.AGENDADO.equals(estado)) {
+                notificarEmailConfirmacao(agendamento);
+            }
         } catch (RuntimeException ex) {
             log.error("Não foi possível montar a notificação de status do agendamento {}",
                     agendamento.getId(), ex);
         }
+    }
+
+    private void notificarEmailConfirmacao(Agendamento agendamento) {
+        String email = emailCliente(agendamento);
+        if (email == null) {
+            return;
+        }
+        agendarAposCommit(() -> {
+            try {
+                notificacaoPublisher.enviarEmail(email,
+                        "Agendamento confirmado — Studio Essência",
+                        corpoEmailConfirmacao(agendamento));
+            } catch (RuntimeException ex) {
+                log.error("Falha ao publicar e-mail de confirmação do agendamento {}",
+                        agendamento.getId(), ex);
+            }
+        });
+    }
+
+    private String corpoEmailConfirmacao(Agendamento agendamento) {
+        StringBuilder corpo = new StringBuilder();
+        corpo.append("Olá, ").append(nomeCliente(agendamento)).append(",\n\n");
+        corpo.append("Seu agendamento foi confirmado. Até lá! 💙\n\n");
+        corpo.append(detalhesAgendamento(agendamento, proximaData(agendamento)));
+        corpo.append("\n— Studio Essência");
+        return corpo.toString();
     }
 
     public void notificarCancelamento(Agendamento agendamento, boolean canceladoPeloStudio) {
@@ -157,7 +187,7 @@ public class NotificacaoAgendamentoService {
                     %s
                     %s
                     %s
-                    Se precisar de ajuda para escolher um novo horário, é só chamar o studio.
+                    Para agendar novamente, é só fazer um novo agendamento pelo site.
                     💙 *STUDIO ESSENCIA*
                     """.formatted(
                     nomeCliente(agendamento),
@@ -207,7 +237,7 @@ public class NotificacaoAgendamentoService {
                     As demais sessões do pacote seguem mantidas — o sinal
                     continua reservado para elas.%s
 
-                    Se quiser remarcar esta sessão, é só chamar o studio. 😊
+                    Se quiser agendar uma nova sessão, é só fazer um novo agendamento pelo site. 😊
                     💙 *STUDIO ESSÊNCIA*
                     """.formatted(
                     nomeCliente(agendamento),
@@ -259,7 +289,7 @@ public class NotificacaoAgendamentoService {
         }
         corpo.append('\n');
         corpo.append("As demais sessões do pacote seguem mantidas — o sinal continua reservado para elas.\n\n");
-        corpo.append("Se quiser remarcar esta sessão, é só chamar o studio.\n\n");
+        corpo.append("Se quiser agendar uma nova sessão, é só fazer um novo agendamento pelo site.\n\n");
         corpo.append("— Studio Essência");
         return corpo.toString();
     }
@@ -278,7 +308,7 @@ public class NotificacaoAgendamentoService {
                     • Profissional: %s
                     • Data: %s
 
-                    Dentro de 24h do horário, alterações só acontecem por imprevistos do studio — se não puder vir, avise a equipe. Falta sem aviso é considerada no-show, sem devolução do sinal.
+                    Dentro de 24h do horário, alterações só acontecem por imprevistos do studio — e cancelamento ou reagendamento só é válido quando feito pela plataforma, avisar por mensagem não substitui. Falta sem cancelar é considerada no-show, sem devolução do sinal.
 
                     Até lá! 💙 *STUDIO ESSÊNCIA*
                     """.formatted(
@@ -318,7 +348,7 @@ public class NotificacaoAgendamentoService {
         corpo.append("Data: ").append(formatarDataHora(item.getInicioAtendimento())).append('\n');
         corpo.append("Pacote: ").append(nomePacote(agendamento)).append('\n');
         corpo.append('\n');
-        corpo.append("Dentro de 24h do horário, alterações só acontecem por imprevistos do studio — se não puder vir, avise a equipe. Falta sem aviso é considerada no-show, sem devolução do sinal.\n\n");
+        corpo.append("Dentro de 24h do horário, alterações só acontecem por imprevistos do studio — e cancelamento ou reagendamento só é válido quando feito pela plataforma, avisar por mensagem não substitui. Falta sem cancelar é considerada no-show, sem devolução do sinal.\n\n");
         corpo.append("Até lá!\n\n");
         corpo.append("— Studio Essência");
         return corpo.toString();
@@ -380,7 +410,7 @@ public class NotificacaoAgendamentoService {
                     .append(textoSinal.replace("*", ""))
                     .append("\n\n");
         }
-        corpo.append("Se precisar remarcar, é só chamar o studio — teremos prazer em ajudar você a encontrar um novo horário.\n\n");
+        corpo.append("Para agendar novamente, basta fazer um novo agendamento pelo site.\n\n");
         corpo.append("— Studio Essência");
         return corpo.toString();
     }
@@ -441,7 +471,7 @@ public class NotificacaoAgendamentoService {
                 Olá, %s. Seu agendamento foi cancelado.
                 %s
                 %s
-                Se precisar de ajuda para escolher um novo horário, é só chamar o studio.
+                Para agendar novamente, é só fazer um novo agendamento pelo site.
                 """.formatted(
                 nomeCliente(agendamento),
                 detalhesAgendamento(agendamento, proximaData(agendamento)),
