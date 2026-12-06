@@ -365,7 +365,10 @@ INSERT IGNORE INTO usuarios (id, email, senha, perfil_id, criado_em, ativo) VALU
     (1, 'admin@studioessencia.com', '$2b$10$zjlnKdbWb/uufCcW3ns4he6jwsM.hmLKEOhitYxjwgbyJWy1ISVHe', 1, CURRENT_TIMESTAMP, TRUE),
     (2, 'profissional@studioessencia.com', '$2b$10$zjlnKdbWb/uufCcW3ns4he6jwsM.hmLKEOhitYxjwgbyJWy1ISVHe', 2, CURRENT_TIMESTAMP, TRUE),
     (3, 'cliente@studioessencia.com', '$2b$10$zjlnKdbWb/uufCcW3ns4he6jwsM.hmLKEOhitYxjwgbyJWy1ISVHe', 3, CURRENT_TIMESTAMP, TRUE),
-    (4, 'maria@studioessencia.com', '$2b$10$zjlnKdbWb/uufCcW3ns4he6jwsM.hmLKEOhitYxjwgbyJWy1ISVHe', 3, CURRENT_TIMESTAMP, TRUE);
+    (4, 'maria@studioessencia.com', '$2b$10$zjlnKdbWb/uufCcW3ns4he6jwsM.hmLKEOhitYxjwgbyJWy1ISVHe', 3, CURRENT_TIMESTAMP, TRUE),
+    (5, 'joao@email.com', '$2b$10$zjlnKdbWb/uufCcW3ns4he6jwsM.hmLKEOhitYxjwgbyJWy1ISVHe', 3, CURRENT_TIMESTAMP, TRUE),
+    (6, 'ana@email.com', '$2b$10$zjlnKdbWb/uufCcW3ns4he6jwsM.hmLKEOhitYxjwgbyJWy1ISVHe', 3, CURRENT_TIMESTAMP, TRUE),
+    (7, 'carlos@email.com', '$2b$10$zjlnKdbWb/uufCcW3ns4he6jwsM.hmLKEOhitYxjwgbyJWy1ISVHe', 3, CURRENT_TIMESTAMP, TRUE);
 
 INSERT IGNORE INTO profissionais (
     id, nome, telefone, documento, foto_url ,almoco_inicio, almoco_fim, usuario_id
@@ -378,7 +381,15 @@ INSERT IGNORE INTO clientes (
     id, nome, telefone, documento, bloqueado_motivo, lgpd_consentimento, usuario_id
 ) VALUES
     (1, 'Cliente Teste', '11999999999', '12345678900', NULL, TRUE, 3),
-    (2, 'Maria Cliente', '11988885555', '98765432100', NULL, TRUE, 4);
+    (2, 'Maria Cliente', '11988885555', '98765432100', NULL, TRUE, 4),
+    (3, 'João Pedro Silva', '11977773333', '45678912300', NULL, TRUE, 5),
+    (4, 'Ana Beatriz Costa', '11966662222', '32165498700', NULL, TRUE, 6),
+    (5, 'Carlos Eduardo Lima', '11955551111', '15975348600', NULL, TRUE, 7);
+
+-- Bancos que ja tinham os clientes sem usuario: vincula as contas de demonstracao.
+UPDATE clientes SET usuario_id = 5 WHERE id = 3 AND usuario_id IS NULL AND nome = 'João Pedro Silva';
+UPDATE clientes SET usuario_id = 6 WHERE id = 4 AND usuario_id IS NULL AND nome = 'Ana Beatriz Costa';
+UPDATE clientes SET usuario_id = 7 WHERE id = 5 AND usuario_id IS NULL AND nome = 'Carlos Eduardo Lima';
 
 INSERT IGNORE INTO servicos_profissionais (id, servicos_id, profissionais_id) VALUES
     (1, 1, 1),
@@ -441,7 +452,26 @@ INSERT IGNORE INTO agendamentos (
     (5, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -1 DAY), 150.00, 0.00, 150.00, 3, 2, 2, 1, 2),
     (6, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -23 DAY), 700.00, 0.00, 700.00, 3, 2, 3, 1, 9),
     (7, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -2 DAY), 150.00, 0.00, 150.00, 3, 2, 2, 2, 2),
-    (8, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -7 DAY), 150.00, 0.00, 150.00, 3, 2, 2, 1, 10);
+    (8, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -7 DAY), 150.00, 0.00, 150.00, 3, 2, 2, 1, 10),
+    (9, CURRENT_TIMESTAMP, 150.00, 0.00, 150.00, 1, 3, 2, 1, 12),
+    (10, CURRENT_TIMESTAMP, 150.00, 0.00, 150.00, 1, 4, 3, 2, 3),
+    (11, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -1 DAY), 150.00, 0.00, 150.00, 3, 5, 4, 1, 2),
+    (12, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -2 DAY), 150.00, 0.00, 150.00, 3, 1, 2, 2, 3),
+    (13, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -1 DAY), 600.00, 0.00, 600.00, 1, 2, 1, 1, 3),
+    (14, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -3 DAY), 150.00, 0.00, 150.00, 3, 3, 5, 2, 2),
+    (15, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -4 DAY), 150.00, 0.00, 150.00, 1, 4, 2, 1, 2),
+    (16, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -5 DAY), 150.00, 0.00, 150.00, 3, 5, 2, 2, 3),
+    (17, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -6 DAY), 150.00, 0.00, 150.00, 1, 1, 3, 1, 2),
+    (18, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -8 DAY), 150.00, 0.00, 150.00, 3, 2, 4, 2, 11),
+    (19, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -10 DAY), 150.00, 0.00, 150.00, 1, 3, 2, 1, 3),
+    (20, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -12 DAY), 150.00, 0.00, 150.00, 3, 4, 2, 2, 2),
+    (21, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -15 DAY), 150.00, 0.00, 150.00, 1, 5, 3, 1, 2),
+    (22, CURRENT_TIMESTAMP, 150.00, 0.00, 150.00, 3, 3, 2, 2, 3),
+    (23, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -2 DAY), 150.00, 0.00, 150.00, 1, 4, 3, 1, 2),
+    (24, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -4 DAY), 150.00, 0.00, 150.00, 3, 5, 5, 2, 11),
+    (25, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -7 DAY), 150.00, 0.00, 150.00, 1, 1, 1, 1, 3),
+    (26, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -9 DAY), 150.00, 0.00, 150.00, 3, 2, 2, 2, 2),
+    (27, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL -2 DAY), 150.00, 0.00, 150.00, 1, 2, 2, 1, 3);
 
 INSERT IGNORE INTO agendamento_itens (
     id, inicio_atendimento, fim_atendimento, checkin_em,
@@ -494,6 +524,120 @@ INSERT IGNORE INTO agendamento_itens (
         TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL -7 DAY), '16:00:00'),
         TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL -7 DAY), '17:00:00'),
         NULL, 8, 1, 1
+    ),
+    (
+        9,
+        DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 3 HOUR),
+        DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 4 HOUR),
+        NULL, 9, 1, 1
+    ),
+    (
+        10,
+        DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 5 HOUR),
+        DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 6 HOUR),
+        NULL, 10, 2, 2
+    ),
+    (
+        11,
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 1 DAY), '09:00:00'),
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 1 DAY), '10:00:00'),
+        NULL, 11, 2, 1
+    ),
+    (
+        12,
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 1 DAY), '14:00:00'),
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 1 DAY), '15:00:00'),
+        NULL, 12, 1, 2
+    ),
+    (
+        13,
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 2 DAY), '10:00:00'),
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 2 DAY), '11:00:00'),
+        NULL, 13, 1, 1
+    ),
+    (
+        14,
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 3 DAY), '15:00:00'),
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 3 DAY), '16:00:00'),
+        NULL, 14, 2, 2
+    ),
+    (
+        15,
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 4 DAY), '11:00:00'),
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 4 DAY), '12:00:00'),
+        NULL, 15, 1, 1
+    ),
+    (
+        16,
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 5 DAY), '09:00:00'),
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 5 DAY), '10:00:00'),
+        NULL, 16, 1, 2
+    ),
+    (
+        17,
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 6 DAY), '14:00:00'),
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 6 DAY), '15:00:00'),
+        NULL, 17, 2, 1
+    ),
+    (
+        18,
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 8 DAY), '10:00:00'),
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 8 DAY), '11:00:00'),
+        NULL, 18, 2, 2
+    ),
+    (
+        19,
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 10 DAY), '16:00:00'),
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 10 DAY), '17:00:00'),
+        NULL, 19, 1, 1
+    ),
+    (
+        20,
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 12 DAY), '09:00:00'),
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 12 DAY), '10:00:00'),
+        NULL, 20, 1, 2
+    ),
+    (
+        21,
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 15 DAY), '15:00:00'),
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 15 DAY), '16:00:00'),
+        NULL, 21, 2, 1
+    ),
+    (
+        22,
+        DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 7 HOUR),
+        DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 8 HOUR),
+        NULL, 22, 1, 2
+    ),
+    (
+        23,
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 2 DAY), '16:00:00'),
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 2 DAY), '17:00:00'),
+        NULL, 23, 2, 1
+    ),
+    (
+        24,
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 4 DAY), '15:00:00'),
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 4 DAY), '16:00:00'),
+        NULL, 24, 2, 2
+    ),
+    (
+        25,
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 7 DAY), '09:00:00'),
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 7 DAY), '10:00:00'),
+        NULL, 25, 1, 1
+    ),
+    (
+        26,
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 9 DAY), '14:00:00'),
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 9 DAY), '15:00:00'),
+        NULL, 26, 1, 2
+    ),
+    (
+        27,
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 5 DAY), '09:00:00'),
+        TIMESTAMP(DATE_ADD(CURRENT_DATE, INTERVAL 5 DAY), '10:00:00'),
+        NULL, 27, 1, 1
     );
 
 -- Pagamentos de sinal ja confirmados (sustentam os indicadores financeiros).
