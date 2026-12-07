@@ -295,7 +295,8 @@ INSERT IGNORE INTO status_agendamentos (id, estado) VALUES
     (10, 'no-show'),
     (11, 'aguardando sinal'),
     (12, 'check-in'),
-    (13, 'em atendimento');
+    (13, 'em atendimento'),
+    (14, 'abandono comprovante');
 
 INSERT IGNORE INTO status_agendamentos (estado) VALUES ('no-show');
 

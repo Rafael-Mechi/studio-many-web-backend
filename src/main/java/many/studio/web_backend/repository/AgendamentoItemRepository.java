@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface AgendamentoItemRepository extends JpaRepository<AgendamentoItem, Long> {
@@ -33,11 +34,14 @@ public interface AgendamentoItemRepository extends JpaRepository<AgendamentoItem
         SELECT ai
         FROM AgendamentoItem ai
         WHERE ai.profissional.id = :profissionalId
-        AND ai.agendamento.statusAgendamento.estado NOT IN ('cancelado', 'concluido', 'recusado', 'no-show')
+        AND ai.agendamento.statusAgendamento.estado NOT IN ('cancelado', 'concluido', 'recusado', 'no-show', 'abandono comprovante')
+        AND (ai.agendamento.statusAgendamento.estado <> 'aguardando sinal'
+             OR ai.agendamento.criadoEm >= :limiteReserva)
         AND ai.canceladoEm IS NULL
     """)
         List<AgendamentoItem> findAgendamentosQueOcupamHorario(
-                @Param("profissionalId") Long profissionalId
+                @Param("profissionalId") Long profissionalId,
+                @Param("limiteReserva") LocalDateTime limiteReserva
         );
 
     @Query("""
@@ -57,7 +61,7 @@ public interface AgendamentoItemRepository extends JpaRepository<AgendamentoItem
         WHERE ai.canceladoEm IS NULL
           AND ai.lembrete48hEm IS NULL
           AND ai.inicioAtendimento BETWEEN :inicio AND :fim
-          AND a.statusAgendamento.estado NOT IN ('cancelado', 'concluido', 'recusado', 'no-show')
+          AND a.statusAgendamento.estado NOT IN ('cancelado', 'concluido', 'recusado', 'no-show', 'abandono comprovante')
     """)
     List<AgendamentoItem> findSessoesParaLembrete48h(
             @Param("inicio") java.time.LocalDateTime inicio,

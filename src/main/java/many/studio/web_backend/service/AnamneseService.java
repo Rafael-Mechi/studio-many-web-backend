@@ -6,6 +6,7 @@ import many.studio.web_backend.dto.anamnese.AnamneseResponse;
 import many.studio.web_backend.entity.Anamnese;
 import many.studio.web_backend.entity.Cliente;
 import many.studio.web_backend.entity.Profissional;
+import many.studio.web_backend.exception.EntityConflictException;
 import many.studio.web_backend.exception.EntityNotFoundException;
 import many.studio.web_backend.mapper.AnamneseMapper;
 import many.studio.web_backend.repository.AnamneseRepository;
@@ -35,6 +36,10 @@ public class AnamneseService {
         Cliente cliente = clienteRepository
                 .findById(anamneseRequest.getCliente())
                 .orElseThrow(() -> new EntityNotFoundException("Cliente não encontrado"));
+
+        if (anamneseRepository.existsByProfissionalIdAndClienteId(profissional.getId(), cliente.getId())) {
+            throw new EntityConflictException("Este cliente já possui ficha cadastrada");
+        }
 
         Anamnese anamnese = new Anamnese();
         anamnese.setProfissional(profissional);

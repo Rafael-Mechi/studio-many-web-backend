@@ -79,7 +79,8 @@ public class AgendamentoItemService {
                 StatusAgendamento.CONCLUIDO,
                 StatusAgendamento.CANCELADO,
                 StatusAgendamento.RECUSADO,
-                StatusAgendamento.NO_SHOW
+                StatusAgendamento.NO_SHOW,
+                StatusAgendamento.ABANDONO_COMPROVANTE
         ).contains(estado)) {
             throw new EntityConflictException(
                     "Agendamentos com status '" + estado + "' não podem ser reagendados"

@@ -4,6 +4,7 @@ public class AnamneseListResponse {
     private Long id;
     private String nomeCliente;
     private String telefoneCliente;
+    private String fotoUrl;
     private String informacao;
 
     public AnamneseListResponse() {}
@@ -37,6 +38,14 @@ public class AnamneseListResponse {
 
     public void setTelefoneCliente(String telefoneCliente) {
         this.telefoneCliente = telefoneCliente;
+    }
+
+    public String getFotoUrl() {
+        return fotoUrl;
+    }
+
+    public void setFotoUrl(String fotoUrl) {
+        this.fotoUrl = fotoUrl;
     }
 
     public String getInformacao() {

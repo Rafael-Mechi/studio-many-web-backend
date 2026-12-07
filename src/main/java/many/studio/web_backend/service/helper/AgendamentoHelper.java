@@ -216,10 +216,22 @@ public class AgendamentoHelper {
                     StatusAgendamento.CANCELADO,
                     StatusAgendamento.CONCLUIDO,
                     StatusAgendamento.RECUSADO,
-                    StatusAgendamento.NO_SHOW
+                    StatusAgendamento.NO_SHOW,
+                    StatusAgendamento.ABANDONO_COMPROVANTE
             ).contains(status.trim().toLowerCase());
 
             if (statusEncerrado) {
+                continue;
+            }
+
+            boolean reservaExpirada = status != null
+                    && StatusAgendamento.AGUARDANDO_SINAL.equalsIgnoreCase(status.trim())
+                    && agendamento.getCriadoEm() != null
+                    && agendamento.getCriadoEm().isBefore(
+                            LocalDateTime.now().minusMinutes(
+                                    StatusAgendamento.PRAZO_MINUTOS_RESERVA_SINAL));
+
+            if (reservaExpirada) {
                 continue;
             }
 
@@ -236,8 +248,14 @@ public class AgendamentoHelper {
                         && novoFim.isAfter(inicioExistente);
 
                 if (conflita) {
+                    boolean reservaSinal = status != null
+                            && StatusAgendamento.AGUARDANDO_SINAL.equalsIgnoreCase(status.trim());
                     throw new EntityConflictException(
-                            "O profissional já possui um agendamento nesse horário"
+                            reservaSinal
+                                    ? "Este horário acabou de ser reservado e está aguardando o comprovante do sinal. "
+                                            + "Se o pagamento não for concluído em até 15 minutos, ele será liberado — "
+                                            + "escolha outro horário ou tente novamente mais tarde."
+                                    : "O profissional já possui um agendamento nesse horário"
                     );
                 }
             }

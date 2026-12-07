@@ -342,7 +342,8 @@ public class AgendamentoService {
                 StatusAgendamento.CONCLUIDO,
                 StatusAgendamento.CANCELADO,
                 StatusAgendamento.RECUSADO,
-                StatusAgendamento.NO_SHOW
+                StatusAgendamento.NO_SHOW,
+                StatusAgendamento.ABANDONO_COMPROVANTE
         ).contains(estado)) {
             throw new EntityConflictException(
                     "O agendamento já está com o status '" + estado + "' e não pode ser alterado"

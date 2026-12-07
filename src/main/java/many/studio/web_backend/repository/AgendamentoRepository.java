@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> {
@@ -22,7 +23,7 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
         WHERE a.profissional.id = :profissionalId
           AND ai.inicioAtendimento > CURRENT_TIMESTAMP
           AND ai.canceladoEm IS NULL
-          AND a.statusAgendamento.estado NOT IN ('cancelado', 'concluido', 'recusado', 'no-show')
+          AND a.statusAgendamento.estado NOT IN ('cancelado', 'concluido', 'recusado', 'no-show', 'abandono comprovante')
     """)
     List<Agendamento> findFuturosAtivosByProfissionalId(@Param("profissionalId") Long profissionalId);
 
@@ -40,7 +41,7 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
         JOIN pac.servico s
         JOIN a.statusAgendamento sa
         WHERE s.nome = :nomeServico
-        AND sa.estado NOT IN ('cancelado', 'concluido', 'recusado', 'no-show')
+        AND sa.estado NOT IN ('cancelado', 'concluido', 'recusado', 'no-show', 'abandono comprovante')
         AND ai.canceladoEm IS NULL
     """)
     List<HorarioIndisponivelDto> buscarAgendamentosIndisponiveis(String nomeServico);
@@ -116,6 +117,7 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
     JOIN Profissional prof ON prof.id = ai.profissional.id
     JOIN a.statusAgendamento sa
     WHERE a.cliente.id = :clienteId
+      AND sa.estado <> 'abandono comprovante'
       AND (:usuarioId IS NULL OR prof.usuario.id = :usuarioId)
     ORDER BY ai.inicioAtendimento DESC
 """)
@@ -156,6 +158,7 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
     JOIN ai.profissional p
     JOIN a.statusAgendamento sa
     WHERE a.cliente.id = :clienteId
+      AND sa.estado <> 'abandono comprovante'
       AND ai.inicioAtendimento <= CURRENT_TIMESTAMP
       AND (:usuarioId IS NULL OR p.usuario.id = :usuarioId)
     ORDER BY ai.inicioAtendimento DESC
@@ -216,4 +219,12 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
     WHERE sp.profissional.id = :profissionalId
 """)
     List<String> findCategoriasByProfissionalId(@Param("profissionalId") Long profissionalId);
+
+    @Query("""
+        SELECT a
+        FROM Agendamento a
+        WHERE a.statusAgendamento.estado = 'aguardando sinal'
+          AND a.criadoEm < :limite
+    """)
+    List<Agendamento> findReservasSinalExpiradas(@Param("limite") LocalDateTime limite);
 }
