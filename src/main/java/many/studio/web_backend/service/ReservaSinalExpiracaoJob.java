@@ -17,7 +17,6 @@ import java.util.List;
 public class ReservaSinalExpiracaoJob {
 
     private static final Logger log = LoggerFactory.getLogger(ReservaSinalExpiracaoJob.class);
-    private static final long PRAZO_RESERVA_MINUTOS = 15;
 
     private final AgendamentoRepository agendamentoRepository;
     private final StatusAgendamentoRepository statusAgendamentoRepository;
@@ -30,7 +29,7 @@ public class ReservaSinalExpiracaoJob {
         this.statusAgendamentoRepository = statusAgendamentoRepository;
     }
 
-    @Scheduled(fixedDelay = 60_000, initialDelay = 60_000)
+    @Scheduled(fixedDelay = 300_000, initialDelay = 60_000)
     @Transactional
     public void expirarReservas() {
         StatusAgendamento cancelado = statusAgendamentoRepository
@@ -42,7 +41,7 @@ public class ReservaSinalExpiracaoJob {
 
         LocalDateTime agora = LocalDateTime.now();
         List<Agendamento> expirados = agendamentoRepository.findReservasSinalExpiradas(
-                agora.minusMinutes(PRAZO_RESERVA_MINUTOS));
+                agora.minusMinutes(StatusAgendamento.PRAZO_MINUTOS_RESERVA_SINAL));
 
         for (Agendamento agendamento : expirados) {
             agendamento.setStatusAgendamento(cancelado);

@@ -68,7 +68,9 @@ public class DisponibilidadeService {
             List<AgendamentoItem> agendamentos =
                     agendamentoItemRepository
                             .findAgendamentosQueOcupamHorario(
-                                    profissional.getId()
+                                    profissional.getId(),
+                                    LocalDateTime.now().minusMinutes(
+                                            StatusAgendamento.PRAZO_MINUTOS_RESERVA_SINAL)
                             );
 
             List<MesDisponibilidadeResponse> meses =

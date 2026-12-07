@@ -7,6 +7,7 @@ import many.studio.web_backend.dto.config.BloqueioResponse;
 import many.studio.web_backend.entity.AgendamentoItem;
 import many.studio.web_backend.entity.Bloqueio;
 import many.studio.web_backend.entity.Profissional;
+import many.studio.web_backend.entity.StatusAgendamento;
 import many.studio.web_backend.exception.EntityNotFoundException;
 import many.studio.web_backend.mapper.config.BloqueioMapper;
 import many.studio.web_backend.repository.AgendamentoItemRepository;
@@ -100,7 +101,10 @@ public class BloqueioService {
                                                           LocalDateTime fim) {
         List<AgendamentoAfetadoDto> afetados = new ArrayList<>();
         List<AgendamentoItem> ocupantes =
-                agendamentoItemRepository.findAgendamentosQueOcupamHorario(profissionalId);
+                agendamentoItemRepository.findAgendamentosQueOcupamHorario(
+                        profissionalId,
+                        LocalDateTime.now().minusMinutes(
+                                StatusAgendamento.PRAZO_MINUTOS_RESERVA_SINAL));
 
         for (AgendamentoItem item : ocupantes) {
             if (item.getInicioAtendimento() == null || item.getFimAtendimento() == null) {

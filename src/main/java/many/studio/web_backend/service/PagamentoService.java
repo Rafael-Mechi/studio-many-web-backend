@@ -5,6 +5,7 @@ import many.studio.web_backend.dto.ComprovanteResponse;
 import many.studio.web_backend.dto.pagamento.PagamentoRequest;
 import many.studio.web_backend.entity.*;
 import many.studio.web_backend.exception.BadRequestException;
+import many.studio.web_backend.exception.EntityConflictException;
 import many.studio.web_backend.exception.EntityNotFoundException;
 import many.studio.web_backend.repository.*;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,6 +23,7 @@ import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.security.SecureRandom;
 import java.text.Normalizer;
 import java.util.*;
@@ -126,6 +128,11 @@ public class PagamentoService {
                                 .orElseThrow(() ->
                                         new EntityNotFoundException(
                                                 "Agendamento não encontrado: " + id));
+
+                if (reservaSinalExpirada(agendamento)) {
+                    throw new EntityConflictException(
+                            "O prazo para envio do comprovante expirou. O horário foi liberado — faça um novo agendamento.");
+                }
 
                 String nomeCliente =
                         agendamento.getCliente().getNome();
@@ -288,5 +295,25 @@ public class PagamentoService {
         throw new BadRequestException(
                 "Formato inválido. Envie PNG, JPEG ou PDF."
         );
+    }
+
+    private boolean reservaSinalExpirada(Agendamento agendamento) {
+        String estado = agendamento.getStatusAgendamento() == null
+                ? null
+                : agendamento.getStatusAgendamento().getEstado();
+
+        if (estado == null) {
+            return false;
+        }
+
+        if (StatusAgendamento.CANCELADO.equalsIgnoreCase(estado.trim())) {
+            return true;
+        }
+
+        return StatusAgendamento.AGUARDANDO_SINAL.equalsIgnoreCase(estado.trim())
+                && agendamento.getCriadoEm() != null
+                && agendamento.getCriadoEm().isBefore(
+                        LocalDateTime.now().minusMinutes(
+                                StatusAgendamento.PRAZO_MINUTOS_RESERVA_SINAL));
     }
 }

@@ -18,6 +18,8 @@ public class StatusAgendamento {
     public static final String RECUSADO = "recusado";
     public static final String NO_SHOW = "no-show";
 
+    public static final long PRAZO_MINUTOS_RESERVA_SINAL = 15;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

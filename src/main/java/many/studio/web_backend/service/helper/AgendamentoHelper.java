@@ -223,6 +223,17 @@ public class AgendamentoHelper {
                 continue;
             }
 
+            boolean reservaExpirada = status != null
+                    && StatusAgendamento.AGUARDANDO_SINAL.equalsIgnoreCase(status.trim())
+                    && agendamento.getCriadoEm() != null
+                    && agendamento.getCriadoEm().isBefore(
+                            LocalDateTime.now().minusMinutes(
+                                    StatusAgendamento.PRAZO_MINUTOS_RESERVA_SINAL));
+
+            if (reservaExpirada) {
+                continue;
+            }
+
             List<AgendamentoItem> itens = agendamentoItemRepository.findByAgendamentoId(agendamento.getId());
             for (AgendamentoItem item : itens) {
                 LocalDateTime inicioExistente = item.getInicioAtendimento();
