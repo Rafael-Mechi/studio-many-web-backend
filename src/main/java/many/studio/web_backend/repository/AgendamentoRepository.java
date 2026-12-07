@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> {
@@ -216,4 +217,12 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
     WHERE sp.profissional.id = :profissionalId
 """)
     List<String> findCategoriasByProfissionalId(@Param("profissionalId") Long profissionalId);
+
+    @Query("""
+        SELECT a
+        FROM Agendamento a
+        WHERE a.statusAgendamento.estado = 'aguardando sinal'
+          AND a.criadoEm < :limite
+    """)
+    List<Agendamento> findReservasSinalExpiradas(@Param("limite") LocalDateTime limite);
 }
