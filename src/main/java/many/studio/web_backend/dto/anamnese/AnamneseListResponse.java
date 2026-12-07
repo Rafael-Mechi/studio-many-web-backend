@@ -5,15 +5,13 @@ public class AnamneseListResponse {
     private String nomeCliente;
     private String telefoneCliente;
     private String fotoUrl;
-    private String informacao;
 
     public AnamneseListResponse() {}
 
-    public AnamneseListResponse(Long id, String nomeCliente, String telefoneCliente, String informacao) {
+    public AnamneseListResponse(Long id, String nomeCliente, String telefoneCliente) {
         this.id = id;
         this.nomeCliente = nomeCliente;
         this.telefoneCliente = telefoneCliente;
-        this.informacao = informacao;
     }
 
     public Long getId() {
@@ -46,13 +44,5 @@ public class AnamneseListResponse {
 
     public void setFotoUrl(String fotoUrl) {
         this.fotoUrl = fotoUrl;
-    }
-
-    public String getInformacao() {
-        return informacao;
-    }
-
-    public void setInformacao(String informacao) {
-        this.informacao = informacao;
     }
 }
