@@ -53,6 +53,8 @@ public class NotificacaoAgendamentoService {
 
                     %s
 
+                    ⏱️ Você tem 15 minutos para anexar o comprovante do sinal — lembre que o valor pago é o sinal do pacote.
+
                     O horário será confirmado pela equipe após a validação do sinal.
                     """.formatted(nomeCliente(agendamento), detalhes);
 
@@ -144,6 +146,7 @@ public class NotificacaoAgendamentoService {
 
             if (StatusAgendamento.AGENDADO.equals(estado)) {
                 notificarEmailConfirmacao(agendamento);
+                notificarProfissionalConfirmacao(agendamento);
             }
         } catch (RuntimeException ex) {
             log.error("Não foi possível montar a notificação de status do agendamento {}",
@@ -175,6 +178,20 @@ public class NotificacaoAgendamentoService {
         corpo.append(detalhesAgendamento(agendamento, proximaData(agendamento)));
         corpo.append("\n— Studio Essência");
         return corpo.toString();
+    }
+
+    private void notificarProfissionalConfirmacao(Agendamento agendamento) {
+        if (agendamento.getProfissional() == null) {
+            return;
+        }
+        String mensagem = """
+                Olá, %s! Um agendamento foi confirmado. ✅
+                %s
+                💙 *STUDIO ESSÊNCIA*
+                """.formatted(
+                nomeProfissional(agendamento),
+                detalhesAgendamento(agendamento, proximaData(agendamento)));
+        enviar(agendamento.getProfissional().getTelefone(), mensagem);
     }
 
     public void notificarCancelamento(Agendamento agendamento, boolean canceladoPeloStudio) {

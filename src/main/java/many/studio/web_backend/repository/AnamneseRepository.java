@@ -52,4 +52,7 @@ public interface AnamneseRepository extends JpaRepository<Anamnese, Long> {
     Optional<Anamnese> findTopByClienteIdAndProfissionalOrderByIdDesc(
             Long clienteId,
             Profissional profissional
-    );}
+    );
+
+    boolean existsByProfissionalIdAndClienteId(Long profissionalId, Long clienteId);
+}
