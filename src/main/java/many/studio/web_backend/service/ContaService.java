@@ -84,7 +84,8 @@ public class ContaService {
         return estado.equals(StatusAgendamento.CANCELADO)
                 || estado.equals(StatusAgendamento.CONCLUIDO)
                 || estado.equals(StatusAgendamento.RECUSADO)
-                || estado.equals(StatusAgendamento.NO_SHOW);
+                || estado.equals(StatusAgendamento.NO_SHOW)
+                || estado.equals(StatusAgendamento.ABANDONO_COMPROVANTE);
     }
 
     private void cancelarFuturos(List<Agendamento> agendamentos, StatusAgendamento cancelado, LocalDateTime agora) {

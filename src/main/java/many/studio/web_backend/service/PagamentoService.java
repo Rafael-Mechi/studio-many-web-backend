@@ -306,7 +306,8 @@ public class PagamentoService {
             return false;
         }
 
-        if (StatusAgendamento.CANCELADO.equalsIgnoreCase(estado.trim())) {
+        if (StatusAgendamento.CANCELADO.equalsIgnoreCase(estado.trim())
+                || StatusAgendamento.ABANDONO_COMPROVANTE.equalsIgnoreCase(estado.trim())) {
             return true;
         }
 

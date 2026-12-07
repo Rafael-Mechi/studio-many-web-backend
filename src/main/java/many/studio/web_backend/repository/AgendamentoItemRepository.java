@@ -34,7 +34,7 @@ public interface AgendamentoItemRepository extends JpaRepository<AgendamentoItem
         SELECT ai
         FROM AgendamentoItem ai
         WHERE ai.profissional.id = :profissionalId
-        AND ai.agendamento.statusAgendamento.estado NOT IN ('cancelado', 'concluido', 'recusado', 'no-show')
+        AND ai.agendamento.statusAgendamento.estado NOT IN ('cancelado', 'concluido', 'recusado', 'no-show', 'abandono comprovante')
         AND (ai.agendamento.statusAgendamento.estado <> 'aguardando sinal'
              OR ai.agendamento.criadoEm >= :limiteReserva)
         AND ai.canceladoEm IS NULL
@@ -61,7 +61,7 @@ public interface AgendamentoItemRepository extends JpaRepository<AgendamentoItem
         WHERE ai.canceladoEm IS NULL
           AND ai.lembrete48hEm IS NULL
           AND ai.inicioAtendimento BETWEEN :inicio AND :fim
-          AND a.statusAgendamento.estado NOT IN ('cancelado', 'concluido', 'recusado', 'no-show')
+          AND a.statusAgendamento.estado NOT IN ('cancelado', 'concluido', 'recusado', 'no-show', 'abandono comprovante')
     """)
     List<AgendamentoItem> findSessoesParaLembrete48h(
             @Param("inicio") java.time.LocalDateTime inicio,

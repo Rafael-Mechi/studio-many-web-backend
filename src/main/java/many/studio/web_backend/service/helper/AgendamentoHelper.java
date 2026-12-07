@@ -216,7 +216,8 @@ public class AgendamentoHelper {
                     StatusAgendamento.CANCELADO,
                     StatusAgendamento.CONCLUIDO,
                     StatusAgendamento.RECUSADO,
-                    StatusAgendamento.NO_SHOW
+                    StatusAgendamento.NO_SHOW,
+                    StatusAgendamento.ABANDONO_COMPROVANTE
             ).contains(status.trim().toLowerCase());
 
             if (statusEncerrado) {
