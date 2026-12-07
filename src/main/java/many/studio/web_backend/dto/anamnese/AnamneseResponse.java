@@ -1,20 +1,12 @@
 package many.studio.web_backend.dto.anamnese;
 
-public class AnamneseResponse {
+public class AnamneseResponse extends AnamneseDados {
     private Long id;
     private Long clienteId;
     private String nomeCliente;
     private String fotoUrl;
-    private String informacao;
 
     public AnamneseResponse(){}
-
-    public AnamneseResponse(Long id, Long clienteId, String nomeCliente, String informacao) {
-        this.id = id;
-        this.clienteId = clienteId;
-        this.nomeCliente = nomeCliente;
-        this.informacao = informacao;
-    }
 
     public Long getId() {
         return id;
@@ -46,13 +38,5 @@ public class AnamneseResponse {
 
     public void setFotoUrl(String fotoUrl) {
         this.fotoUrl = fotoUrl;
-    }
-
-    public String getInformacao() {
-        return informacao;
-    }
-
-    public void setInformacao(String informacao) {
-        this.informacao = informacao;
     }
 }

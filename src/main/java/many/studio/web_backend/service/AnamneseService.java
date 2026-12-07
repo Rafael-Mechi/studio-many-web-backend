@@ -1,5 +1,6 @@
 package many.studio.web_backend.service;
 
+import many.studio.web_backend.dto.anamnese.AnamneseDados;
 import many.studio.web_backend.dto.anamnese.AnamneseListResponse;
 import many.studio.web_backend.dto.anamnese.AnamneseRequest;
 import many.studio.web_backend.dto.anamnese.AnamneseResponse;
@@ -12,9 +13,17 @@ import many.studio.web_backend.mapper.AnamneseMapper;
 import many.studio.web_backend.repository.AnamneseRepository;
 import many.studio.web_backend.repository.ClienteRepository;
 import many.studio.web_backend.repository.ProfissionalRepository;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.BeanWrapper;
+import org.springframework.beans.BeanWrapperImpl;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+
+import java.beans.PropertyDescriptor;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 @Service
 public class AnamneseService {
@@ -44,7 +53,7 @@ public class AnamneseService {
         Anamnese anamnese = new Anamnese();
         anamnese.setProfissional(profissional);
         anamnese.setCliente(cliente);
-        anamnese.setInformacao(anamneseRequest.getInformacao());
+        aplicarDadosFicha(anamnese, anamneseRequest);
 
         return AnamneseMapper.toResponse(anamneseRepository.save(anamnese));
     }
@@ -128,11 +137,36 @@ public class AnamneseService {
             anamnese.setCliente(cliente);
         }
 
-        if (anamneseRequest.getInformacao() != null) {
-            anamnese.setInformacao(anamneseRequest.getInformacao());
-        }
+        aplicarDadosFicha(anamnese, anamneseRequest);
 
         return AnamneseMapper.toResponse(anamneseRepository.save(anamnese));
+    }
+
+    private void aplicarDadosFicha(Anamnese anamnese, AnamneseRequest anamneseRequest) {
+        BeanWrapper origem = new BeanWrapperImpl(anamneseRequest);
+        BeanWrapper destino = new BeanWrapperImpl(anamnese);
+        Set<String> ignorados = new HashSet<>(Arrays.asList("cliente", "estadoCutaneo", "class"));
+
+        for (PropertyDescriptor pd : BeanUtils.getPropertyDescriptors(AnamneseDados.class)) {
+            String nome = pd.getName();
+            if (pd.getReadMethod() == null || ignorados.contains(nome)) {
+                continue;
+            }
+
+            Object valor = origem.getPropertyValue(nome);
+            if (valor == null || !destino.isWritableProperty(nome)) {
+                continue;
+            }
+
+            PropertyDescriptor destinoPd = BeanUtils.getPropertyDescriptor(Anamnese.class, nome);
+            if (destinoPd != null && destinoPd.getPropertyType().isAssignableFrom(pd.getPropertyType())) {
+                destino.setPropertyValue(nome, valor);
+            }
+        }
+
+        if (anamneseRequest.getEstadoCutaneo() != null) {
+            anamnese.setEstadoCutaneo(AnamneseMapper.juntarEstadoCutaneo(anamneseRequest.getEstadoCutaneo()));
+        }
     }
 
     public void excluirFicha(Long id, Long usuarioId, String role) {
