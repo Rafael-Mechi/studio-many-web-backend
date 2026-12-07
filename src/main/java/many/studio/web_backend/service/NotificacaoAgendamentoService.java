@@ -318,14 +318,14 @@ public class NotificacaoAgendamentoService {
     public void notificarLembreteSessao(Agendamento agendamento, AgendamentoItem item) {
         try {
             String mensagem = """
-                    Olá, %s! Passando para lembrar do seu horário. 📅
+                    Olá, %s! Passando para lembrar do seu horário.
 
                     *Detalhes da sessão*
                     • Serviço: %s
                     • Profissional: %s
                     • Data: %s
 
-                    Dentro de 24h do horário, alterações só acontecem por imprevistos do studio — e cancelamento ou reagendamento só é válido quando feito pela plataforma, avisar por mensagem não substitui. Falta sem cancelar é considerada no-show, sem devolução do sinal.
+                    Dentro de 24h do horário, alterações só acontecem por imprevistos do studio — e cancelamento ou reagendamento podem ser feitos pela plataforma. Faltar sem cancelar é considerada no-show, sem devolução do sinal.
 
                     Até lá! 💙 *STUDIO ESSÊNCIA*
                     """.formatted(
@@ -365,7 +365,7 @@ public class NotificacaoAgendamentoService {
         corpo.append("Data: ").append(formatarDataHora(item.getInicioAtendimento())).append('\n');
         corpo.append("Pacote: ").append(nomePacote(agendamento)).append('\n');
         corpo.append('\n');
-        corpo.append("Dentro de 24h do horário, alterações só acontecem por imprevistos do studio — e cancelamento ou reagendamento só é válido quando feito pela plataforma, avisar por mensagem não substitui. Falta sem cancelar é considerada no-show, sem devolução do sinal.\n\n");
+        corpo.append("Dentro de 24h do horário, alterações só acontecem por imprevistos do studio — e cancelamento ou reagendamento podem ser feitos pela plataforma. Faltar sem cancelar é considerada no-show, sem devolução do sinal.\n\n");
         corpo.append("Até lá!\n\n");
         corpo.append("— Studio Essência");
         return corpo.toString();
