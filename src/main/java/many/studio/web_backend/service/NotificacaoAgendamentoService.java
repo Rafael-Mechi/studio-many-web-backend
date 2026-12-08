@@ -16,6 +16,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 /**
  * Monta e publica as mensagens de WhatsApp relacionadas ao ciclo de vida de um
@@ -78,6 +79,67 @@ public class NotificacaoAgendamentoService {
         } catch (RuntimeException ex) {
             log.error("Não foi possível montar a notificação de nova solicitação do agendamento {}",
                     agendamento.getId(), ex);
+        }
+    }
+
+    /**
+     * Versão consolidada para quando o cliente agenda vários serviços de uma
+     * vez: uma única mensagem para o cliente (com todos os agendamentos e um
+     * só aviso de comprovante) e uma mensagem por profissional.
+     */
+    public void notificarNovaSolicitacaoEmLote(List<Agendamento> agendamentos) {
+        try {
+            if (agendamentos == null || agendamentos.isEmpty()) {
+                return;
+            }
+
+            Agendamento primeiro = agendamentos.get(0);
+            StringBuilder detalhes = new StringBuilder();
+            for (int i = 0; i < agendamentos.size(); i++) {
+                Agendamento ag = agendamentos.get(i);
+                detalhes.append("\n*Agendamento ").append(i + 1).append("*\n")
+                        .append(detalhesAgendamento(ag, proximaData(ag)))
+                        .append('\n');
+            }
+
+            String mensagemCliente = """
+                    Olá, %s! Suas solicitações de agendamento foram registradas.
+                    %s
+                    ⏱️ Você tem 15 minutos para anexar o comprovante do sinal — um único comprovante cobre todos os agendamentos. Lembre que o valor pago é o sinal do pacote.
+
+                    Os horários serão confirmados pela equipe após a validação do sinal.
+                    """.formatted(nomeCliente(primeiro), detalhes.toString().stripTrailing());
+
+            enviarParaCliente(primeiro, mensagemCliente);
+
+            agendamentos.stream()
+                    .filter(ag -> ag.getProfissional() != null
+                            && ag.getProfissional().getTelefone() != null
+                            && !ag.getProfissional().getTelefone().isBlank())
+                    .collect(Collectors.groupingBy(
+                            ag -> ag.getProfissional().getTelefone()))
+                    .forEach((telefone, lista) -> {
+                        StringBuilder blocos = new StringBuilder();
+                        for (int i = 0; i < lista.size(); i++) {
+                            Agendamento ag = lista.get(i);
+                            blocos.append("\n*Agendamento ").append(i + 1).append("*\n")
+                                    .append(detalhesAgendamento(ag, proximaData(ag)))
+                                    .append('\n');
+                        }
+                        String mensagemProfissional = """
+                                %s
+
+                                Cliente: %s%s
+
+                                Confirme ou recuse pelo painel do Studio Essência.
+                                """.formatted(
+                                lista.size() == 1 ? "Nova solicitação de agendamento" : "Novas solicitações de agendamento",
+                                nomeCliente(primeiro),
+                                blocos.toString().stripTrailing());
+                        enviar(telefone, mensagemProfissional);
+                    });
+        } catch (RuntimeException ex) {
+            log.error("Não foi possível montar a notificação de novas solicitações em lote", ex);
         }
     }
 
