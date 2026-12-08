@@ -222,8 +222,12 @@ public class AgendamentoService {
             List<AgendamentoItem> savedList = agendamentoItemRepository.saveAll(itens);
             saved.setItens(savedList);
             agendamentosCriados.add(saved);
+        }
 
-            notificacaoAgendamentoService.notificarNovaSolicitacao(saved);
+        if (agendamentosCriados.size() == 1) {
+            notificacaoAgendamentoService.notificarNovaSolicitacao(agendamentosCriados.get(0));
+        } else {
+            notificacaoAgendamentoService.notificarNovaSolicitacaoEmLote(agendamentosCriados);
         }
 
         return AgendamentoMapper.toResponseList(agendamentosCriados);
